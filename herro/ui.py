@@ -5,7 +5,7 @@ import datetime as dt
 import os
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import (
     QButtonGroup, QCheckBox, QComboBox, QFormLayout, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
@@ -14,7 +14,8 @@ from PySide6.QtWidgets import (
 
 from . import audio
 from .cleanup import clean
-from .config import APP_DIR, DEVICES, HOTKEYS
+from .config import APP_DIR, DEVICES
+from .hotkey import Hotkey, key_name
 from .theme import icon_pixmap
 
 if TYPE_CHECKING:
@@ -48,8 +49,9 @@ def card(name: str = "Card") -> QFrame:
 def clear_layout(layout) -> None:
     while layout.count():
         item = layout.takeAt(0)
-        if item.widget():
-            item.widget().deleteLater()
+        if w := item.widget():
+            w.setParent(None)  # disappear now, not at the next deferred-delete pass
+            w.deleteLater()
 
 
 def scroll_page(content: QWidget) -> QScrollArea:
@@ -130,7 +132,7 @@ class HomePage(QWidget):
 
     def refresh(self) -> None:
         s = self.app.settings
-        key = HOTKEYS[s.hotkey]
+        key = Hotkey.parse(s.hotkey).label
         kbd = f"<span style='font-weight:600'>[ {key} ]</span>"
         self.hint_text.setText(
             f"Hold {kbd} anywhere and speak, then let go to paste. "
@@ -281,6 +283,113 @@ class DictionaryPage(QWidget):
         self.run_test()
 
 
+class KeyCaps(QWidget):
+    def __init__(self):
+        super().__init__()
+        self._lay = QHBoxLayout(self)
+        self._lay.setContentsMargins(0, 0, 0, 0)
+        self._lay.setSpacing(6)
+
+    def set_keys(self, names: list[str], placeholder: str = "") -> None:
+        clear_layout(self._lay)
+        for i, name in enumerate(names):
+            if i:
+                self._lay.addWidget(label("+", "Muted"))
+            self._lay.addWidget(label(name, "Kbd"))
+        if not names and placeholder:
+            self._lay.addWidget(label(placeholder, "Muted"))
+        self._lay.addStretch()
+
+
+class ShortcutRecorder(QWidget):
+    """Shows the dictation shortcut and records a new one from the keyboard."""
+
+    _keys = Signal(object, bool)  # hook thread -> UI thread
+    PRESETS = [("Right Ctrl", "163"), ("Right Alt", "165"), ("Ctrl + Win", "17+91"), ("Caps Lock", "20"), ("F9", "120")]
+
+    def __init__(self, app: "HerroApp"):
+        super().__init__()
+        self.app = app
+        self._keys.connect(self._on_keys)
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(8)
+
+        row = QHBoxLayout()
+        row.setSpacing(8)
+        self.caps = KeyCaps()
+        row.addWidget(self.caps, 1)
+        self.change = button("Change", slot=self.toggle)
+        self.change.setMinimumWidth(90)
+        row.addWidget(self.change)
+        lay.addLayout(row)
+
+        presets = QHBoxLayout()
+        presets.setSpacing(4)
+        presets.addWidget(label("Quick picks:", "Meta"))
+        for name, spec in self.PRESETS:
+            presets.addWidget(button(name, "Ghost", lambda _=False, spec=spec: self.apply(spec)))
+        presets.addStretch()
+        lay.addLayout(presets)
+
+        self.note = label("", "Meta", wrap=True)
+        lay.addWidget(self.note)
+        self.recording = False
+
+    def refresh(self) -> None:
+        if self.recording:
+            return
+        hk = Hotkey.parse(self.app.settings.hotkey)
+        self.caps.set_keys(hk.names)
+        self.note.setText(hk.warning or "Hold to talk, double-tap for hands-free. Any key or combination works.")
+
+    def toggle(self) -> None:
+        if self.recording:
+            self._stop()
+            self.refresh()
+            return
+        self.recording = True
+        self.change.setText("Cancel")
+        self.change.setObjectName("Primary")
+        self.change.setStyle(self.change.style())
+        self.caps.set_keys([], "Press your shortcut…")
+        self.note.setText("Press the key or combination you want, then let go. Esc cancels.")
+        self.app.hotkey.capture(lambda keys, done: self._keys.emit(keys, done))
+
+    def _stop(self) -> None:
+        self.recording = False
+        self.app.hotkey.cancel_capture()
+        self.change.setText("Change")
+        self.change.setObjectName("")
+        self.change.setStyle(self.change.style())
+
+    def _on_keys(self, keys: tuple, done: bool) -> None:
+        if not self.recording:
+            return
+        if not done:
+            self.caps.set_keys([key_name(k) for k in keys])
+            return
+        self._stop()
+        hotkey, error = Hotkey.from_capture(keys)
+        if hotkey is None:
+            self.refresh()
+            if error:
+                self.note.setText(f"⚠ {error}")
+            return
+        self.apply(str(hotkey))
+
+    def apply(self, spec: str) -> None:
+        if self.recording:
+            self._stop()
+        self.app.update_settings(hotkey=spec)
+        self.refresh()
+
+    def hideEvent(self, event) -> None:
+        if self.recording:  # never leave the keyboard captured when the page goes away
+            self._stop()
+        super().hideEvent(event)
+
+
 class SettingsPage(QWidget):
     def __init__(self, app: "HerroApp"):
         super().__init__()
@@ -299,21 +408,23 @@ class SettingsPage(QWidget):
         form.setContentsMargins(18, 16, 18, 16)
         form.setHorizontalSpacing(24)
         form.setVerticalSpacing(12)
-        form.setLabelAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        form.setLabelAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
 
-        self.hotkey = QComboBox()
-        for k, v in HOTKEYS.items():
-            self.hotkey.addItem(v, k)
+        self.shortcut = ShortcutRecorder(app)
         self.mic = QComboBox()
         self.device = QComboBox()
         for k, v in DEVICES.items():
             self.device.addItem(v, k)
-        for combo in (self.hotkey, self.mic, self.device):
+        for combo in (self.mic, self.device):
             combo.setMinimumWidth(280)
             combo.currentIndexChanged.connect(self.commit)
-        form.addRow("Dictation key", self.hotkey)
-        form.addRow("Microphone", self.mic)
-        form.addRow("Speech model runs on", self.device)
+        shortcut_label = label("Dictation shortcut")
+        shortcut_label.setContentsMargins(0, 7, 0, 0)
+        form.addRow(shortcut_label, self.shortcut)
+        for text, widget in [("Microphone", self.mic), ("Speech model runs on", self.device)]:
+            row_label = label(text)
+            row_label.setContentsMargins(0, 7, 0, 0)
+            form.addRow(row_label, widget)
         lay.addWidget(c)
 
         c2 = card()
@@ -358,7 +469,7 @@ class SettingsPage(QWidget):
     def refresh(self) -> None:
         self._loading = True
         s = self.app.settings
-        self.hotkey.setCurrentIndex(self.hotkey.findData(s.hotkey))
+        self.shortcut.refresh()
         self.device.setCurrentIndex(self.device.findData(s.device))
         self.mic.clear()
         self.mic.addItem("Windows default", "")
@@ -381,7 +492,6 @@ class SettingsPage(QWidget):
         if self._loading:
             return
         self.app.update_settings(
-            hotkey=self.hotkey.currentData(),
             device=self.device.currentData(),
             microphone=self.mic.currentData() or "",
             **{k: cb.isChecked() for k, cb in self.checks.items()},

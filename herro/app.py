@@ -15,7 +15,7 @@ from PySide6.QtWidgets import QApplication, QMenu, QStyleFactory, QSystemTrayIco
 
 from . import audio, inject
 from .cleanup import clean
-from .config import DB_PATH, HOTKEYS, Settings, set_launch_at_login, setup_logging
+from .config import DB_PATH, Settings, set_launch_at_login, setup_logging
 from .engine import Engine
 from .hotkey import HotkeyListener
 from .hud import Hud
@@ -27,6 +27,7 @@ log = logging.getLogger("herro")
 INSTANCE_KEY = "herro-single-instance"
 MIN_SECONDS = 0.3
 SILENCE_RMS = 0.004
+FEEDBACK_DELAY_MS = 120
 
 
 class HerroApp(QObject):
@@ -50,8 +51,13 @@ class HerroApp(QObject):
         self._target_app = ""
         self._jobs: queue.Queue = queue.Queue()
         self._recording = False
+        self._feedback = False
+        self._session = 0
         self.quitting = False
 
+        self.hotkey = HotkeyListener(
+            self.settings.hotkey, self.sig_start.emit, self.sig_stop.emit, self.sig_cancel.emit, self.sig_lock.emit
+        )
         self.window = MainWindow(self)
         self._setup_tray()
 
@@ -61,9 +67,6 @@ class HerroApp(QObject):
         ]:
             sig.connect(slot)
 
-        self.hotkey = HotkeyListener(
-            self.settings.hotkey, self.sig_start.emit, self.sig_stop.emit, self.sig_cancel.emit, self.sig_lock.emit
-        )
         self.hotkey.start()
         threading.Thread(target=self._worker, name="herro-transcriber", daemon=True).start()
         self.load_engine()
@@ -88,7 +91,7 @@ class HerroApp(QObject):
         self._menu = menu
 
     def _update_tray_tip(self) -> None:
-        self.tray.setToolTip(f"Herro: hold {HOTKEYS[self.settings.hotkey]} to dictate\n{self.engine_status}")
+        self.tray.setToolTip(f"Herro: hold {self.hotkey.hotkey.label} to dictate\n{self.engine_status}")
 
     def load_engine(self) -> None:
         self.engine_status = "Loading speech model…"
@@ -120,7 +123,7 @@ class HerroApp(QObject):
             self._told_hidden = True
             self.tray.showMessage(
                 "Herro is still listening for your key",
-                f"Hold {HOTKEYS[self.settings.hotkey]} to dictate. Quit from the tray icon.",
+                f"Hold {self.hotkey.hotkey.label} to dictate. Quit from the tray icon.",
                 app_icon(), 3500,
             )
 
@@ -163,15 +166,23 @@ class HerroApp(QObject):
             self._fail(f"Microphone unavailable: {exc}"[:80])
             return
         self._recording = True
-        self._started = time.monotonic()
-        self.hud.listening()
-        if self.settings.sounds:
+        self._feedback = False
+        self._session += 1
+        session = self._session
+        QTimer.singleShot(FEEDBACK_DELAY_MS, lambda: self._show_listening(session))
+
+    def _show_listening(self, session: int, locked: bool = False) -> None:
+        if not self._recording or session != self._session:
+            return
+        self.hud.listening(locked)
+        if not self._feedback and self.settings.sounds:
             audio.play("start")
+        self._feedback = True
 
     def on_lock(self) -> None:
         log.debug("lock")
         if self._recording:
-            self.hud.listening(locked=True)
+            self._show_listening(self._session, locked=True)
 
     def on_cancel(self, quiet: bool) -> None:
         log.debug("cancel quiet=%s", quiet)
@@ -192,7 +203,7 @@ class HerroApp(QObject):
         clip, sr = self.recorder.stop()
         peak = self.recorder.peak
         seconds = len(clip) / sr if sr else 0
-        if self.settings.sounds:
+        if self.settings.sounds and self._feedback:
             audio.play("stop")
         if seconds < MIN_SECONDS:
             self.hud.hide_now()

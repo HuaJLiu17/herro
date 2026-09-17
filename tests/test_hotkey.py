@@ -1,0 +1,172 @@
+import pytest
+
+from herro import hotkey as hk
+from herro.hotkey import CTRL, Hotkey, HotkeyListener
+
+DOWN, UP = 0x100, 0x101
+RCTRL, LCTRL, RALT, SPACE, CAPS, A, ESC, F9 = 0xA3, 0xA2, 0xA5, 0x20, 0x14, 0x41, 0x1B, 0x78
+
+
+@pytest.fixture(autouse=True)
+def no_os(monkeypatch):
+    monkeypatch.setattr(hk, "_physically_down", lambda vk: True)
+    monkeypatch.setattr(hk, "_tap_dummy", lambda: None)
+
+
+class Clock:
+    def __init__(self, monkeypatch):
+        self.t = 1000.0
+        monkeypatch.setattr(hk.time, "monotonic", lambda: self.t)
+
+    def wait(self, s):
+        self.t += s
+
+
+@pytest.fixture
+def clock(monkeypatch):
+    return Clock(monkeypatch)
+
+
+def listener(spec):
+    events = []
+    lst = HotkeyListener(spec, lambda: events.append("start"), lambda: events.append("stop"),
+                         lambda q: events.append(f"cancel{'' if q else '!'}"), lambda: events.append("lock"))
+    return lst, events
+
+
+def test_parse_and_legacy():
+    assert Hotkey.parse("right_ctrl") == Hotkey((RCTRL,))
+    assert Hotkey.parse("17+91").label == "Ctrl + Win"
+    assert Hotkey.parse("20").label == "Caps Lock"
+    with pytest.raises(ValueError):
+        Hotkey.parse("")
+
+
+def test_matches_exactly():
+    combo = Hotkey((CTRL, SPACE))
+    assert combo.matches({LCTRL, SPACE}) and combo.matches({RCTRL, SPACE})
+    assert not combo.matches({LCTRL})
+    assert not combo.matches({LCTRL, 0xA0, SPACE})  # extra Shift
+    assert not Hotkey((RCTRL,)).matches({LCTRL})
+
+
+@pytest.mark.parametrize("pressed, expected, error", [
+    ((RCTRL,), "163", ""),
+    ((LCTRL, 0x5B), "17+91", ""),
+    ((0x5B, LCTRL), "17+91", ""),  # order-independent
+    ((RCTRL, 0xA0, SPACE), "17+16+32", ""),
+    ((CAPS,), "20", ""),
+    ((F9,), "120", ""),
+    ((LCTRL, RCTRL), "17", ""),
+    ((A,), None, "typing"),
+    ((SPACE,), None, "typing"),
+    ((0xA0, A), None, "types a character"),
+    ((LCTRL, A, SPACE), None, "at most one"),
+    ((ESC,), None, ""),
+    ((LCTRL, ESC), None, "reserved"),
+    ((), None, ""),
+])
+def test_from_capture(pressed, expected, error):
+    got, msg = Hotkey.from_capture(pressed)
+    assert (str(got) if got else None) == expected
+    assert error in msg if error else msg == ""
+
+
+def test_hold_single_key(clock):
+    lst, ev = listener("163")
+    assert lst.handle(DOWN, RCTRL) is False  # modifiers are never swallowed
+    clock.wait(1)
+    lst.handle(UP, RCTRL)
+    assert ev == ["start", "stop"]
+
+
+def test_combo_swallows_trigger_key(clock):
+    lst, ev = listener("17+32")
+    assert lst.handle(DOWN, LCTRL) is False
+    assert ev == []
+    assert lst.handle(DOWN, SPACE) is True
+    assert lst.handle(DOWN, SPACE) is True  # auto-repeat stays hidden
+    assert lst.is_down
+    clock.wait(1)
+    assert lst.handle(UP, SPACE) is True
+    assert lst.handle(UP, LCTRL) is False
+    assert ev == ["start", "stop"]
+    # Ctrl+Space pressed with Shift also held is a different shortcut
+    lst.handle(DOWN, 0xA0); lst.handle(DOWN, LCTRL)
+    assert lst.handle(DOWN, SPACE) is False
+    assert ev == ["start", "stop"]
+
+
+def test_single_key_is_swallowed(clock):
+    lst, ev = listener("20")
+    assert lst.handle(DOWN, CAPS) is True
+    clock.wait(1)
+    assert lst.handle(UP, CAPS) is True
+    assert ev == ["start", "stop"]
+
+
+def test_other_key_cancels(clock):
+    lst, ev = listener("163")
+    lst.handle(DOWN, RCTRL)
+    lst.handle(DOWN, 0x43)  # Right Ctrl + C
+    clock.wait(1)
+    lst.handle(UP, 0x43); lst.handle(UP, RCTRL)
+    assert ev == ["start", "cancel"]
+
+
+def test_double_tap_hands_free(clock):
+    lst, ev = listener("17+91")
+    for _ in range(2):
+        lst.handle(DOWN, LCTRL); lst.handle(DOWN, 0x5B)
+        clock.wait(0.08)
+        lst.handle(UP, 0x5B); lst.handle(UP, LCTRL)
+        clock.wait(0.1)
+    assert ev == ["start", "cancel", "start", "lock"]
+    lst.handle(DOWN, A); lst.handle(UP, A)  # typing while hands-free is fine
+    clock.wait(3)
+    lst.handle(DOWN, LCTRL); lst.handle(DOWN, 0x5B)
+    lst.handle(UP, LCTRL)
+    assert lst.is_down
+    lst.handle(UP, 0x5B)
+    assert ev == ["start", "cancel", "start", "lock", "stop"]
+    assert not lst.is_down
+
+
+def test_escape_cancels(clock):
+    lst, ev = listener("120")
+    lst.handle(DOWN, F9)
+    lst.handle(DOWN, ESC)
+    assert ev == ["start", "cancel!"]
+
+
+def test_altgr_fake_ctrl_ignored(clock):
+    lst, ev = listener("165")
+    lst.handle(DOWN, LCTRL, 0x21D)
+    lst.handle(DOWN, RALT)
+    clock.wait(1)
+    lst.handle(UP, LCTRL, 0x21D)
+    lst.handle(UP, RALT)
+    assert ev == ["start", "stop"]
+
+
+def test_capture_records_and_swallows(clock):
+    lst, ev = listener("163")
+    seen = []
+    lst.capture(lambda keys, done: seen.append((keys, done)))
+    assert lst.handle(DOWN, LCTRL) is True
+    assert lst.handle(DOWN, 0x5B) is True
+    assert lst.handle(UP, LCTRL) is True
+    assert lst.handle(UP, 0x5B) is True
+    assert seen[-1] == ((LCTRL, 0x5B), True)
+    assert ev == []  # nothing dictated while recording a shortcut
+    # releases of keys that were down before capture started still reach Windows
+    lst.handle(DOWN, A)
+    lst.capture(lambda keys, done: None)
+    assert lst.handle(UP, A) is False
+
+
+def test_paused(clock):
+    lst, ev = listener("163")
+    lst.enabled = False
+    lst.handle(DOWN, RCTRL); clock.wait(1); lst.handle(UP, RCTRL)
+    assert ev == []

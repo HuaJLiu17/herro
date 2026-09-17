@@ -20,8 +20,22 @@ hotkey (pynput) → mic (sounddevice, 16 kHz) → Parakeet v3 (onnx-asr + ONNX R
 | Cancel | **Esc** while recording |
 | Open window | Tray icon (click) or Start Menu → Herro |
 
-Pressing another key while Right Ctrl is held (e.g. Right Ctrl+C) is treated as a normal shortcut and
-does not dictate. The key can be changed in Settings (Right Alt, F9, Scroll Lock, Pause).
+Pressing another key while the shortcut is held (e.g. Right Ctrl+C) is treated as a normal shortcut and
+does not dictate.
+
+### Custom shortcut
+
+Settings → **Dictation shortcut** → **Change**, then press any key or combination and let go (Esc cancels).
+Quick picks: Right Ctrl, Right Alt, Ctrl + Win, Caps Lock, F9.
+
+- Single keys (F-keys, Caps Lock, Pause, media keys…) and combinations (Ctrl + Space, Ctrl + Alt, Ctrl + Shift + D…) both work.
+- A single modifier keeps its side (Right Ctrl ≠ Left Ctrl); in combinations either side counts.
+- The shortcut matches only when exactly those keys are down, so Ctrl + Shift + Space won't fire a Ctrl + Space shortcut.
+- The shortcut's non-modifier key is swallowed, so Caps Lock won't toggle and Ctrl + Space won't reach the app.
+  Shortcuts with Alt or Win don't open the Start menu or an app's menu bar.
+- Typing keys on their own (letters, digits, Space, Enter, arrows…) and Shift + a letter are rejected.
+  Esc is reserved for cancelling.
+- The waveform and start sound appear after 120 ms, so tapping a modifier for another shortcut doesn't flash the HUD.
 
 The window has:
 - **Home**: stats and searchable history. Copy any past dictation. A *corrected* chip shows what the model actually heard.
@@ -61,8 +75,9 @@ are restored after pasting.
 ## Notes
 
 - Windows blocks simulated keystrokes into apps running as administrator unless Herro also runs elevated.
-- `tools/bench.py` compares backends; `tools/snapshot.py` renders the UI to PNGs; `tools/e2e.py` drives the
+- `tools/bench.py` compares backends; `tools/snapshot.py` renders the UI to PNGs; `tools/hook_check.py` checks key
+  swallowing through the real Windows hook using F23/F24 (safe to run any time); `tools/e2e.py` drives the
   hotkey against a test window. **Only run the e2e test while you're not using the PC**: it presses real keys,
   and if another window takes focus, the text goes there.
 - `HERRO_FAKE_AUDIO=path.wav` replays a file instead of the microphone; `HERRO_DEBUG=1` enables debug logging.
-- `pytest tests` runs the cleanup and audio-splitting tests.
+- `pytest tests` runs the cleanup, audio-splitting and hotkey tests.

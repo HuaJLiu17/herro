@@ -15,13 +15,6 @@ DB_PATH = APP_DIR / "herro.db"
 SETTINGS_PATH = APP_DIR / "settings.json"
 LOG_PATH = APP_DIR / "herro.log"
 
-HOTKEYS = {
-    "right_ctrl": "Right Ctrl",
-    "right_alt": "Right Alt",
-    "f9": "F9",
-    "scroll_lock": "Scroll Lock",
-    "pause": "Pause",
-}
 DEVICES = {"gpu": "GPU (DirectML)", "cpu": "CPU (int8)"}
 
 log = logging.getLogger("herro")
@@ -29,7 +22,7 @@ log = logging.getLogger("herro")
 
 @dataclass
 class Settings:
-    hotkey: str = "right_ctrl"
+    hotkey: str = "163"  # virtual-key codes joined by "+"; 163 = Right Ctrl
     device: str = "gpu"
     microphone: str = ""  # empty = Windows default input
     remove_fillers: bool = True
@@ -46,7 +39,11 @@ class Settings:
             return cls()
         known = {f.name for f in fields(cls)}
         s = cls(**{k: v for k, v in data.items() if k in known})
-        if s.hotkey not in HOTKEYS:
+        from .hotkey import Hotkey
+
+        try:
+            s.hotkey = str(Hotkey.parse(s.hotkey))  # also migrates old names like "right_ctrl"
+        except ValueError:
             s.hotkey = cls.hotkey
         if s.device not in DEVICES:
             s.device = cls.device

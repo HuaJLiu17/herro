@@ -22,6 +22,15 @@ def shoot():
     for i, name in enumerate(["home", "dictionary", "settings"]):
         h.window.show_page(i); qapp.processEvents()
         h.window.grab().save(str(out / f"{tag}-{name}.png"))
+    # shortcut recorder states (keyboard capture stubbed so real typing isn't swallowed)
+    h.hotkey.capture = lambda cb: None
+    rec = h.window.settings.shortcut
+    rec.toggle(); qapp.processEvents()
+    h.window.grab().save(str(out / f"{tag}-settings-recording.png"))
+    rec._on_keys((0xA2, 0x5B), False); qapp.processEvents()
+    h.window.grab().save(str(out / f"{tag}-settings-pressing.png"))
+    rec._on_keys((0x41,), True); qapp.processEvents()
+    h.window.grab().save(str(out / f"{tag}-settings-error.png"))
     h.recorder.level = 0.05
     h.hud.listening(); 
     for _ in range(40):
