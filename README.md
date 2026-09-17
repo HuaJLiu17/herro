@@ -69,6 +69,19 @@ so Herro runs the ONNX export (`istupakov/parakeet-tdt-0.6b-v3-onnx`) through ON
 If DirectML fails to load, Herro falls back to CPU automatically. Recordings longer than 24 s are split at the
 quietest moment and transcribed in pieces. Parakeet v3 handles 25 European languages and punctuates on its own.
 
+## Keyboard safety
+
+Windows makes every keystroke wait for each global keyboard hook. Herro's hooks run in a small
+helper process (`herro/hotkey_host.py`) that does nothing else, so model loading or UI work in the app can
+never make keystrokes lag or lose a key release (which would leave Win or Ctrl "stuck").
+The helper runs at above-normal priority and exits when Herro does, even if Herro crashes.
+
+As a safety net, if Windows still reports Ctrl, Alt, Shift or Win as held more than a second after the
+helper saw that key released, the helper releases it and logs it to `%APPDATA%\Herro\hotkey-host.log`.
+
+If a modifier ever does get stuck (every key opens something), press and release both Windows keys,
+both Ctrl keys and both Alt keys once.
+
 ## Data
 
 Everything lives in `%APPDATA%\Herro`: `herro.db` (history and dictionary), `settings.json`, `herro.log`.
@@ -83,4 +96,6 @@ are restored after pasting.
   hotkey against a test window. **Only run the e2e test while you're not using the PC**: it presses real keys,
   and if another window takes focus, the text goes there.
 - `HERRO_FAKE_AUDIO=path.wav` replays a file instead of the microphone; `HERRO_DEBUG=1` enables debug logging.
+- `tools/stall_check.py in-process|helper` measures how long Windows holds a keystroke while the app is busy;
+  `tools/host_check.py` exercises the helper with F24. Both are safe to run any time.
 - `pytest tests` runs the cleanup, audio-splitting and hotkey tests.

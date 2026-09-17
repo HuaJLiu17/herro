@@ -205,3 +205,48 @@ def test_mouse_capture_and_combo(clock):
     clock.wait(1)
     lst.handle(UP, 0x05)
     assert ev == ["start", "stop"]
+
+
+def test_host_listener_tracks_events_and_held(clock, monkeypatch):
+    from herro.hotkey_host import HostListener, heal_stuck_modifiers
+
+    held = []
+    lst = HostListener("17+32", *[lambda *a: None] * 4, on_held=held.append)
+    lst.handle(DOWN, LCTRL)
+    lst.handle(DOWN, SPACE)
+    lst.handle(UP, SPACE)
+    lst.handle(UP, LCTRL)
+    assert held == [True, False]
+    assert lst.last_event[LCTRL][0] is False
+
+    # Windows still reports Left Ctrl down 2 s after we saw it released: release it once.
+    sent = []
+    monkeypatch.setattr("herro.hotkey_host._physically_down", lambda vk: vk == LCTRL)
+    monkeypatch.setattr("herro.hotkey_host.time.monotonic", lambda: clock.t)
+
+    class FakeUser32:
+        def keybd_event(self, *args):
+            sent.append(args)
+
+        def MapVirtualKeyW(self, vk, kind):
+            return 0x1D
+
+    monkeypatch.setattr("herro.hotkey_host.ctypes.windll", type("W", (), {"user32": FakeUser32()})())
+    healed = {}
+    clock.wait(0.5)
+    assert heal_stuck_modifiers(lst, healed) == []  # too soon to judge
+    clock.wait(1.5)
+    assert heal_stuck_modifiers(lst, healed) == [LCTRL]
+    assert sent == [(LCTRL, 0x1D, 0x2, 0)]
+    assert heal_stuck_modifiers(lst, healed) == []  # rate-limited
+
+
+def test_no_heal_while_key_is_held(clock, monkeypatch):
+    from herro.hotkey_host import HostListener, heal_stuck_modifiers
+
+    lst = HostListener("163", *[lambda *a: None] * 4, on_held=lambda h: None)
+    monkeypatch.setattr("herro.hotkey_host._physically_down", lambda vk: True)
+    monkeypatch.setattr("herro.hotkey_host.time.monotonic", lambda: clock.t)
+    lst.handle(DOWN, 0x5B)  # Win held (last event is a press)
+    clock.wait(5)
+    assert heal_stuck_modifiers(lst, {}) == []

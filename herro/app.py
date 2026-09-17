@@ -18,7 +18,7 @@ from . import audio, inject
 from .cleanup import clean
 from .config import DB_PATH, Settings, set_launch_at_login, setup_logging
 from .engine import Engine
-from .hotkey import HotkeyListener
+from .hotkey_host import HotkeyClient
 from .hud import Hud
 from .store import Store
 from .theme import app_icon, palette, stylesheet
@@ -56,7 +56,8 @@ class HerroApp(QObject):
         self._session = 0
         self.quitting = False
 
-        self.hotkey = HotkeyListener(
+        # The keyboard hook lives in a helper process so this process can never stall it.
+        self.hotkey = HotkeyClient(
             self.settings.hotkey, self.sig_start.emit, self.sig_stop.emit, self.sig_cancel.emit, self.sig_lock.emit
         )
         self.window = MainWindow(self)
