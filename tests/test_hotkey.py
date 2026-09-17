@@ -61,7 +61,7 @@ def test_matches_exactly():
     ((A,), None, "typing"),
     ((SPACE,), None, "typing"),
     ((0xA0, A), None, "types a character"),
-    ((LCTRL, A, SPACE), None, "at most one"),
+    ((LCTRL, A, SPACE), None, "one other key"),
     ((ESC,), None, ""),
     ((LCTRL, ESC), None, "reserved"),
     ((), None, ""),
@@ -170,3 +170,38 @@ def test_paused(clock):
     lst.enabled = False
     lst.handle(DOWN, RCTRL); clock.wait(1); lst.handle(UP, RCTRL)
     assert ev == []
+
+
+def test_mouse_side_button(clock):
+    lst, ev = listener("5")
+    assert Hotkey.parse("5").label == "Mouse Back"
+    assert lst.handle(DOWN, 0x05) is True  # swallowed, so the browser doesn't go Back
+    clock.wait(1)
+    assert lst.handle(UP, 0x05) is True
+    assert ev == ["start", "stop"]
+    # the other side button is just another key: it cancels a hold
+    lst.handle(DOWN, 0x05); lst.handle(DOWN, 0x06)
+    assert ev == ["start", "stop", "start", "cancel"]
+
+
+def test_mouse_button_double_tap(clock):
+    lst, ev = listener("6")
+    for _ in range(2):
+        lst.handle(DOWN, 0x06); clock.wait(0.08); lst.handle(UP, 0x06); clock.wait(0.1)
+    lst.handle(DOWN, 0x41); lst.handle(UP, 0x41)
+    clock.wait(2)
+    lst.handle(DOWN, 0x06); lst.handle(UP, 0x06)
+    assert ev == ["start", "cancel", "start", "lock", "stop"]
+
+
+def test_mouse_capture_and_combo(clock):
+    assert str(Hotkey.from_capture((0x06,))[0]) == "6"
+    combo, _ = Hotkey.from_capture((LCTRL, 0x05))
+    assert combo.label == "Ctrl + Mouse Back"
+    assert Hotkey.from_capture((0x05, 0x06))[0] is None
+    lst, ev = listener(str(combo))
+    lst.handle(DOWN, LCTRL)
+    assert lst.handle(DOWN, 0x05) is True
+    clock.wait(1)
+    lst.handle(UP, 0x05)
+    assert ev == ["start", "stop"]

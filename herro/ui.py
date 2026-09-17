@@ -305,7 +305,10 @@ class ShortcutRecorder(QWidget):
     """Shows the dictation shortcut and records a new one from the keyboard."""
 
     _keys = Signal(object, bool)  # hook thread -> UI thread
-    PRESETS = [("Right Ctrl", "163"), ("Right Alt", "165"), ("Ctrl + Win", "17+91"), ("Caps Lock", "20"), ("F9", "120")]
+    PRESETS = [
+        ("Keys:", [("Right Ctrl", "163"), ("Right Alt", "165"), ("Ctrl + Win", "17+91"), ("Caps Lock", "20")]),
+        ("Mouse:", [("Back button", "5"), ("Forward button", "6")]),
+    ]
 
     def __init__(self, app: "HerroApp"):
         super().__init__()
@@ -324,13 +327,19 @@ class ShortcutRecorder(QWidget):
         row.addWidget(self.change)
         lay.addLayout(row)
 
-        presets = QHBoxLayout()
-        presets.setSpacing(4)
-        presets.addWidget(label("Quick picks:", "Meta"))
-        for name, spec in self.PRESETS:
-            presets.addWidget(button(name, "Ghost", lambda _=False, spec=spec: self.apply(spec)))
-        presets.addStretch()
-        lay.addLayout(presets)
+        picks = QGridLayout()
+        picks.setHorizontalSpacing(4)
+        picks.setVerticalSpacing(0)
+        for r, (title, options) in enumerate(self.PRESETS):
+            picks.addWidget(label(title, "Meta"), r, 0)
+            row_picks = QHBoxLayout()
+            row_picks.setSpacing(2)
+            for name, spec in options:
+                row_picks.addWidget(button(name, "Ghost", lambda _=False, spec=spec: self.apply(spec)))
+            row_picks.addStretch()
+            picks.addLayout(row_picks, r, 1)
+        picks.setColumnStretch(1, 1)
+        lay.addLayout(picks)
 
         self.note = label("", "Meta", wrap=True)
         lay.addWidget(self.note)
@@ -341,7 +350,7 @@ class ShortcutRecorder(QWidget):
             return
         hk = Hotkey.parse(self.app.settings.hotkey)
         self.caps.set_keys(hk.names)
-        self.note.setText(hk.warning or "Hold to talk, double-tap for hands-free. Any key or combination works.")
+        self.note.setText(hk.warning or "Hold to talk, double-tap for hands-free. Any key, combination or mouse side button works.")
 
     def toggle(self) -> None:
         if self.recording:
@@ -353,7 +362,7 @@ class ShortcutRecorder(QWidget):
         self.change.setObjectName("Primary")
         self.change.setStyle(self.change.style())
         self.caps.set_keys([], "Press your shortcut…")
-        self.note.setText("Press the key or combination you want, then let go. Esc cancels.")
+        self.note.setText("Press the key, combination or mouse side button you want, then let go. Esc cancels.")
         self.app.hotkey.capture(lambda keys, done: self._keys.emit(keys, done))
 
     def _stop(self) -> None:
@@ -510,7 +519,7 @@ class MainWindow(QMainWindow):
         self.app = app
         self.setWindowTitle("Herro")
         self.resize(980, 700)
-        self.setMinimumSize(760, 520)
+        self.setMinimumSize(840, 520)
 
         root = QWidget()
         h = QHBoxLayout(root)

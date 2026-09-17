@@ -100,10 +100,11 @@ class HerroApp(QObject):
 
         def run():
             try:
-                backend = self.engine.load(device)
-                self.sig_engine.emit(f"Ready · {backend}")
+                status = f"Ready · {self.engine.load(device)}"
             except Exception as exc:  # noqa: BLE001
-                self.sig_engine.emit(f"Model failed to load: {exc}")
+                status = f"Model failed to load: {exc}"
+            if not self.quitting:
+                self.sig_engine.emit(status)
 
         threading.Thread(target=run, name="herro-loader", daemon=True).start()
 

@@ -1,10 +1,10 @@
-"""Global push-to-talk hotkey, configurable to any key or key combination.
+"""Global push-to-talk hotkey: any key, key combination, or mouse side button.
 
 Hold the shortcut to dictate; release to transcribe. Double-tap to dictate hands-free,
 then press once more to finish. Esc cancels. Pressing another key while the
 shortcut is held is treated as a normal shortcut and cancels the dictation.
 
-Works on raw virtual-key codes from the low-level keyboard hook so left/right
+Works on raw virtual-key codes from the low-level keyboard and mouse hooks so left/right
 modifiers can be told apart and the shortcut's non-modifier key can be kept
 from reaching the focused app.
 """
@@ -17,7 +17,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from pynput import keyboard
+from pynput import keyboard, mouse
 
 log = logging.getLogger("herro.hotkey")
 
@@ -25,6 +25,8 @@ TAP_MAX = 0.3  # a press shorter than this is a tap, not a dictation
 DOUBLE_TAP_WINDOW = 0.6  # two taps within this window lock hands-free mode
 
 VK_ESC = 0x1B
+VK_XBUTTON1, VK_XBUTTON2 = 0x05, 0x06  # mouse Back / Forward side buttons
+WM_XBUTTONDOWN, WM_XBUTTONUP = 0x020B, 0x020C
 VK_LCTRL, VK_RCTRL, VK_LALT, VK_RALT = 0xA2, 0xA3, 0xA4, 0xA5
 VK_LSHIFT, VK_RSHIFT, VK_LWIN, VK_RWIN = 0xA0, 0xA1, 0x5B, 0x5C
 # Generic modifier tokens (used in combinations) and the physical keys they accept.
@@ -52,6 +54,7 @@ TYPING_KEYS = (
 )
 
 NAMES = {
+    VK_XBUTTON1: "Mouse Back", VK_XBUTTON2: "Mouse Forward",
     CTRL: "Ctrl", ALT: "Alt", SHIFT: "Shift", WIN: "Win",
     VK_LCTRL: "Left Ctrl", VK_RCTRL: "Right Ctrl", VK_LALT: "Left Alt", VK_RALT: "Right Alt",
     VK_LSHIFT: "Left Shift", VK_RSHIFT: "Right Shift", VK_RWIN: "Right Win",
@@ -145,7 +148,7 @@ class Hotkey:
         mods = {TO_GENERIC[k] for k in keys if k in MODIFIERS}
         others = [k for k in keys if k not in MODIFIERS]
         if len(others) > 1:
-            return None, "Use modifier keys (Ctrl, Alt, Shift, Win) plus at most one other key."
+            return None, "Use modifier keys (Ctrl, Alt, Shift, Win) plus one other key or mouse button."
         if VK_ESC in others:
             return None, "Esc is reserved for cancelling a dictation."
         if others and mods == {SHIFT} and others[0] in TYPING_KEYS:
@@ -179,6 +182,10 @@ class HotkeyListener:
         self._down: set[int] = set()
         self._suppressed: set[int] = set()
         self._capture: dict | None = None
+        self._lock = threading.Lock()  # keyboard and mouse hooks run on separate threads
+        self._mouse_lock = threading.Lock()
+        self._mouse: mouse.Listener | None = None
+        self._started = False
         self.set_hotkey(spec)
         self._listener = keyboard.Listener(win32_event_filter=self._filter)
 
@@ -189,16 +196,43 @@ class HotkeyListener:
         self._swallow = False
         self._pressed_at = 0.0
         self._last_tap = 0.0
+        self._sync_mouse()
 
     @property
     def is_down(self) -> bool:
         return any(self.hotkey.involves(v) for v in self._down)
 
     def start(self) -> None:
+        self._started = True
         self._listener.start()
+        self._sync_mouse()
 
     def stop(self) -> None:
+        self._started = False
         self._listener.stop()
+        self._sync_mouse()
+
+    def _sync_mouse(self) -> None:
+        """Hook the mouse only while a side-button shortcut is set or a shortcut is being recorded.
+
+        A low-level mouse hook sees every movement system-wide, so don't keep one around needlessly.
+        """
+        need = self._started and (
+            self._capture is not None or any(k in (VK_XBUTTON1, VK_XBUTTON2) for k in self.hotkey.keys)
+        )
+        with self._mouse_lock:
+            if need and self._mouse is None:
+                listener = None
+
+                def event_filter(msg, data):
+                    return self._mouse_filter(listener, msg, data)
+
+                listener = mouse.Listener(win32_event_filter=event_filter)
+                listener.start()
+                self._mouse = listener
+            elif not need and self._mouse is not None:
+                self._mouse.stop()
+                self._mouse = None
 
     def reset(self) -> None:
         """Forget any in-progress dictation (e.g. after an error)."""
@@ -209,9 +243,11 @@ class HotkeyListener:
         """Record the next shortcut. callback(keys, finished) runs on the hook thread."""
         self.reset()
         self._capture = {"pressed": [], "held": set(), "cb": callback}
+        self._sync_mouse()
 
     def cancel_capture(self) -> None:
         self._capture = None
+        self._sync_mouse()
 
     def _capture_event(self, vk: int, down: bool) -> bool:
         c = self._capture
@@ -230,6 +266,8 @@ class HotkeyListener:
             if not c["held"]:
                 self._capture = None
                 c["cb"](tuple(c["pressed"]), True)
+                # Not from inside the hook callback: stopping a hook blocks on its thread.
+                threading.Thread(target=self._sync_mouse, daemon=True).start()
         return was_suppressed
 
     # --- hook ------------------------------------------------------------------
@@ -243,8 +281,25 @@ class HotkeyListener:
             self._listener.suppress_event()  # raises; the key never reaches other apps
         return False  # pynput's own callbacks are unused
 
+    def _mouse_filter(self, listener, msg, data):
+        if msg != WM_XBUTTONDOWN and msg != WM_XBUTTONUP:
+            return False  # moves, clicks and wheel: nothing to do, and keep this path cheap
+        suppress = False
+        try:
+            vk = VK_XBUTTON1 if (data.mouseData >> 16) == 1 else VK_XBUTTON2
+            suppress = self.handle(0x100 if msg == WM_XBUTTONDOWN else 0x101, vk)
+        except Exception:  # noqa: BLE001
+            log.exception("mouse hotkey handler failed")
+        if suppress:
+            listener.suppress_event()  # e.g. keeps the browser from going Back
+        return False
+
     def handle(self, msg: int, vk: int, scan: int = 0) -> bool:
-        """Process one low-level key event. Returns True to swallow it."""
+        """Process one low-level key or side-button event. Returns True to swallow it."""
+        with self._lock:
+            return self._handle(msg, vk, scan)
+
+    def _handle(self, msg: int, vk: int, scan: int) -> bool:
         if vk == DUMMY_VK or (vk == VK_LCTRL and scan == ALTGR_FAKE_CTRL_SCAN):
             return False
         down = msg in (0x100, 0x104)  # WM_KEYDOWN, WM_SYSKEYDOWN

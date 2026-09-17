@@ -25,13 +25,16 @@ does not dictate.
 
 ### Custom shortcut
 
-Settings → **Dictation shortcut** → **Change**, then press any key or combination and let go (Esc cancels).
-Quick picks: Right Ctrl, Right Alt, Ctrl + Win, Caps Lock, F9.
+Settings → **Dictation shortcut** → **Change**, then press any key, combination or mouse side button and let go
+(Esc cancels). Quick picks: Right Ctrl, Right Alt, Ctrl + Win, Caps Lock, and the mouse Back / Forward buttons.
 
 - Single keys (F-keys, Caps Lock, Pause, media keys…) and combinations (Ctrl + Space, Ctrl + Alt, Ctrl + Shift + D…) both work.
+- Mouse side buttons (Back / Forward, a.k.a. Mouse 4 / 5) work alone or with modifiers (Ctrl + Mouse Back).
+  The button's usual action (browser Back) is blocked while it's your shortcut. Herro only hooks the mouse
+  while a side-button shortcut is set or you're recording a new shortcut.
 - A single modifier keeps its side (Right Ctrl ≠ Left Ctrl); in combinations either side counts.
 - The shortcut matches only when exactly those keys are down, so Ctrl + Shift + Space won't fire a Ctrl + Space shortcut.
-- The shortcut's non-modifier key is swallowed, so Caps Lock won't toggle and Ctrl + Space won't reach the app.
+- The shortcut's non-modifier key or button is swallowed, so Caps Lock won't toggle and Ctrl + Space won't reach the app.
   Shortcuts with Alt or Win don't open the Start menu or an app's menu bar.
 - Typing keys on their own (letters, digits, Space, Enter, arrows…) and Shift + a letter are rejected.
   Esc is reserved for cancelling.
@@ -75,8 +78,8 @@ are restored after pasting.
 ## Notes
 
 - Windows blocks simulated keystrokes into apps running as administrator unless Herro also runs elevated.
-- `tools/bench.py` compares backends; `tools/snapshot.py` renders the UI to PNGs; `tools/hook_check.py` checks key
-  swallowing through the real Windows hook using F23/F24 (safe to run any time); `tools/e2e.py` drives the
+- `tools/bench.py` compares backends; `tools/snapshot.py` renders the UI to PNGs; `tools/hook_check.py` checks key and
+  side-button swallowing through the real Windows hooks using F23/F24 and a guarded Back click (safe to run any time); `tools/e2e.py` drives the
   hotkey against a test window. **Only run the e2e test while you're not using the PC**: it presses real keys,
   and if another window takes focus, the text goes there.
 - `HERRO_FAKE_AUDIO=path.wav` replays a file instead of the microphone; `HERRO_DEBUG=1` enables debug logging.

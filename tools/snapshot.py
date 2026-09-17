@@ -31,6 +31,11 @@ def shoot():
     h.window.grab().save(str(out / f"{tag}-settings-pressing.png"))
     rec._on_keys((0x41,), True); qapp.processEvents()
     h.window.grab().save(str(out / f"{tag}-settings-error.png"))
+    h.hotkey._sync_mouse = lambda: None  # don't install a real mouse hook for a screenshot
+    rec.toggle(); rec._on_keys((0xA2, 0x05), True); qapp.processEvents()
+    h.window.resize(840, 560); qapp.processEvents()
+    h.window.grab().save(str(out / f"{tag}-settings-mouse-narrow.png"))
+    h.window.resize(980, 700)
     h.recorder.level = 0.05
     h.hud.listening(); 
     for _ in range(40):
