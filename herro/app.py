@@ -1,6 +1,7 @@
 """Application controller: wires hotkey → microphone → Parakeet → cleanup → paste."""
 from __future__ import annotations
 
+import ctypes
 import logging
 import queue
 import sys
@@ -277,6 +278,11 @@ def _already_running() -> bool:
 
 def main() -> int:
     setup_logging()
+    # Give Herro its own taskbar identity so Windows shows Herro's icon, not Python's.
+    try:
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Herro.Dictation")
+    except (AttributeError, OSError):
+        pass
     qapp = QApplication(sys.argv)
     qapp.setApplicationName("Herro")
     qapp.setQuitOnLastWindowClosed(False)

@@ -17,8 +17,8 @@ Write-Host "Downloading Parakeet TDT 0.6B v3 (ONNX) from Hugging Face..."
 import sys; sys.path.insert(0, '.')
 from PySide6.QtGui import QGuiApplication
 app = QGuiApplication([])
-from herro.theme import icon_pixmap
-icon_pixmap(256).save('herro.ico')
+from herro.theme import write_ico
+write_ico('herro.ico')
 "@
 
 $shell = New-Object -ComObject WScript.Shell
@@ -29,4 +29,33 @@ $lnk.WorkingDirectory = $root
 $lnk.IconLocation = Join-Path $root "herro.ico"
 $lnk.Description = "Herro - local push-to-talk dictation"
 $lnk.Save()
+
+# Match the app's taskbar identity (set in herro/app.py) so pinned Herro shows Herro's icon.
+Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+public static class HerroShortcut {
+    [ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IPropertyStore {
+        int GetCount(out uint c); int GetAt(uint i, out PropertyKey k); int GetValue(ref PropertyKey k, out PropVariant v);
+        int SetValue(ref PropertyKey k, ref PropVariant v); int Commit();
+    }
+    [StructLayout(LayoutKind.Sequential, Pack = 4)]
+    public struct PropertyKey { public Guid fmtid; public uint pid; }
+    [StructLayout(LayoutKind.Explicit)]
+    public struct PropVariant { [FieldOffset(0)] public ushort vt; [FieldOffset(8)] public IntPtr p; }
+    [DllImport("shell32.dll")]
+    static extern int SHGetPropertyStoreFromParsingName([MarshalAs(UnmanagedType.LPWStr)] string path, IntPtr bc, int flags, ref Guid iid, out IPropertyStore store);
+    public static void SetAppId(string path, string appId) {
+        Guid iid = typeof(IPropertyStore).GUID;
+        IPropertyStore store;
+        Marshal.ThrowExceptionForHR(SHGetPropertyStoreFromParsingName(path, IntPtr.Zero, 2 /* GPS_READWRITE */, ref iid, out store));
+        var key = new PropertyKey { fmtid = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"), pid = 5 };
+        var value = new PropVariant { vt = 31 /* VT_LPWSTR */, p = Marshal.StringToCoTaskMemUni(appId) };
+        try { Marshal.ThrowExceptionForHR(store.SetValue(ref key, ref value)); Marshal.ThrowExceptionForHR(store.Commit()); }
+        finally { Marshal.FreeCoTaskMem(value.p); Marshal.ReleaseComObject(store); }
+    }
+}
+"@
+[HerroShortcut]::SetAppId($lnk.FullName, "Herro.Dictation")
 Write-Host "Done. Start Herro from the Start Menu."

@@ -1,6 +1,8 @@
 """Colors, icon and stylesheet."""
 from __future__ import annotations
 
+from pathlib import Path
+
 from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QColor, QGuiApplication, QIcon, QPainter, QPixmap
 
@@ -42,11 +44,38 @@ def icon_pixmap(size: int, accent: str = LIGHT["accent"]) -> QPixmap:
     return pm
 
 
+ICON_SIZES = (16, 20, 24, 32, 40, 48, 64, 128, 256)
+
+
 def app_icon() -> QIcon:
     icon = QIcon()
-    for s in (16, 24, 32, 48, 64, 128, 256):
+    for s in ICON_SIZES:
         icon.addPixmap(icon_pixmap(s))
     return icon
+
+
+def write_ico(path) -> None:
+    """Save a multi-resolution .ico (PNG entries) so Windows never has to rescale one bitmap."""
+    import struct
+
+    from PySide6.QtCore import QBuffer, QByteArray, QIODevice
+
+    images = []
+    for size in ICON_SIZES:
+        data = QByteArray()
+        buf = QBuffer(data)
+        buf.open(QIODevice.OpenModeFlag.WriteOnly)
+        icon_pixmap(size).save(buf, "PNG")
+        images.append((size, bytes(data)))
+    header = struct.pack("<HHH", 0, 1, len(images))
+    offset = 6 + 16 * len(images)
+    entries, blobs = b"", b""
+    for size, png in images:
+        dim = 0 if size >= 256 else size
+        entries += struct.pack("<BBBBHHII", dim, dim, 0, 0, 1, 32, len(png), offset)
+        offset += len(png)
+        blobs += png
+    Path(path).write_bytes(header + entries + blobs)
 
 
 def _glyphs(c: dict) -> dict:
