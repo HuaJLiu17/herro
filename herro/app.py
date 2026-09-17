@@ -3,13 +3,14 @@ from __future__ import annotations
 
 import ctypes
 import logging
+import os
 import queue
 import sys
 import threading
 import time
 from dataclasses import replace
 
-from PySide6.QtCore import QObject, QTimer, Signal
+from PySide6.QtCore import QObject, Qt, QTimer, Signal
 from PySide6.QtGui import QAction
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtWidgets import QApplication, QMenu, QStyleFactory, QSystemTrayIcon
@@ -17,7 +18,7 @@ from PySide6.QtWidgets import QApplication, QMenu, QStyleFactory, QSystemTrayIco
 from . import audio, inject
 from .cleanup import clean
 from .context import fit
-from .config import DB_PATH, Settings, set_launch_at_login, setup_logging
+from .config import DB_PATH, Settings, set_launch_at_login, setup_crash_reporting, setup_logging
 from .engine import Engine
 from .hotkey_host import HotkeyClient
 from .hud import Hud
@@ -122,9 +123,18 @@ class HerroApp(QObject):
         self._update_tray_tip()
 
     def show_window(self) -> None:
+        self.window.setWindowState(
+            (self.window.windowState() & ~Qt.WindowState.WindowMinimized) | Qt.WindowState.WindowActive
+        )
         self.window.show()
+        self.window.showNormal()
         self.window.raise_()
         self.window.activateWindow()
+        try:
+            hwnd = int(self.window.winId())
+            ctypes.windll.user32.SetForegroundWindow(hwnd)
+        except Exception:
+            pass
         self.window.refresh_current()
 
     def notify_hidden(self) -> None:
@@ -338,15 +348,27 @@ def _already_running() -> bool:
     sock = QLocalSocket()
     sock.connectToServer(INSTANCE_KEY)
     if sock.waitForConnected(300):
+        try:
+            ctypes.windll.user32.AllowSetForegroundWindow(-1)
+        except Exception:
+            pass
         sock.write(b"show")
         sock.flush()
         sock.waitForBytesWritten(300)
+        sock.disconnectFromServer()
         return True
     return False
 
 
 def main() -> int:
+    # Load comtypes on this (future Qt, single-threaded COM) thread before any worker thread does:
+    # comtypes initializes COM in whichever thread imports it first, and the worker threads use
+    # multithreaded COM.
+    import comtypes  # noqa: F401
+
     setup_logging()
+    setup_crash_reporting()
+    log.info("launching (pid %s, args %s)", os.getpid(), sys.argv[1:])
     # Give Herro its own taskbar identity so Windows shows Herro's icon, not Python's.
     try:
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Herro.Dictation")
@@ -356,10 +378,12 @@ def main() -> int:
     qapp.setApplicationName("Herro")
     qapp.setQuitOnLastWindowClosed(False)
     if _already_running():
+        log.info("Herro is already running; signaled existing instance and exiting")
         return 0
     QLocalServer.removeServer(INSTANCE_KEY)
     server = QLocalServer()
-    server.listen(INSTANCE_KEY)
+    if not server.listen(INSTANCE_KEY):
+        log.warning("could not bind single-instance server %s", INSTANCE_KEY)
 
     qapp.setStyle(QStyleFactory.create("Fusion"))
     qapp.setWindowIcon(app_icon())
@@ -367,7 +391,15 @@ def main() -> int:
     qapp.styleHints().colorSchemeChanged.connect(lambda _: qapp.setStyleSheet(stylesheet(palette())))
 
     herro = HerroApp(qapp)
-    server.newConnection.connect(lambda: (server.nextPendingConnection(), herro.show_window()))
+
+    def on_new_connection():
+        client = server.nextPendingConnection()
+        if client:
+            client.readyRead.connect(client.readAll)
+            client.disconnected.connect(client.deleteLater)
+        herro.show_window()
+
+    server.newConnection.connect(on_new_connection)
     if "--background" not in sys.argv:
         herro.show_window()
     log.info("Herro started")

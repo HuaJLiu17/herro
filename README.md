@@ -126,9 +126,29 @@ helper saw that key released, the helper releases it and logs it to `%APPDATA%\H
 If a modifier ever does get stuck (every key opens something), press and release both Windows keys,
 both Ctrl keys and both Alt keys once.
 
+## Crashes
+
+Herro records where it dies: a native crash writes every thread's stack to `%APPDATA%\Herro\crash.log`,
+and uncaught Python errors go to `herro.log`. Windows also logs each crash (Event Viewer → Windows Logs →
+Application → "Application Error" for `pythonw.exe`). To see all of it at once:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\crash_report.ps1
+```
+
+Lines in `crash.log` with codes like `0x80010012` are exceptions Windows handles itself, not crashes.
+
+**Windows (COM) objects stay on the thread that created them.** Herro's text-field search and audio
+muting run on their own threads, and a Windows accessibility/audio object released on the UI thread
+crashes the process, sometimes long after the fact, wherever Python happens to be cleaning up. Found text
+fields are passed around as screen rectangles only, and errors from those threads are handed back
+without their stack.
+
 ## Data
 
 Everything lives in `%APPDATA%\Herro`: `herro.db` (history and dictionary), `settings.json`, `herro.log`.
+Programs started from inside a packaged app (such as the Claude desktop app) see a private copy of
+`%APPDATA%`, so a Herro launched from there uses separate data; start Herro from the Start Menu or taskbar.
 Dictated text is marked so it stays out of Windows clipboard history, and your previous clipboard contents
 are restored after pasting.
 

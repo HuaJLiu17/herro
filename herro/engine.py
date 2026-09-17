@@ -18,9 +18,11 @@ log = logging.getLogger("herro.engine")
 
 
 def resample(audio: np.ndarray, sr: int) -> np.ndarray:
-    if sr == SAMPLE_RATE:
+    if len(audio) == 0 or sr == SAMPLE_RATE:
         return audio
     n = int(len(audio) * SAMPLE_RATE / sr)
+    if n == 0:
+        return np.zeros(0, np.float32)
     return np.interp(np.linspace(0, len(audio) - 1, n), np.arange(len(audio)), audio).astype(np.float32)
 
 
@@ -75,6 +77,8 @@ class Engine:
         raise RuntimeError(self.error or "model failed to load")
 
     def transcribe(self, audio: np.ndarray, sr: int) -> str:
+        if len(audio) == 0:
+            return ""
         if not self.ready.wait(timeout=600):
             raise RuntimeError("speech model is not loaded")
         audio = resample(audio.astype(np.float32), sr)

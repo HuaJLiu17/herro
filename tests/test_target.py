@@ -1,6 +1,6 @@
 from herro.target import Field, distance, is_editable, nearest
 
-EDIT, DOC = 50004, 50030
+EDIT, DOC, COMBO = 50004, 50030, 50003
 
 
 def test_distance():
@@ -34,3 +34,7 @@ def test_is_editable():
     assert is_editable(EDIT, True, False, False, False, "Win32", rect)
     assert not is_editable(50000, True, True, False, False, "Qt", rect)       # a button with a Value
     assert is_editable(50026, True, True, False, True, "Chrome", rect)        # custom rich editor
+    assert is_editable(COMBO, True, True, False, True, "Chrome", rect)        # Antigravity/web chat input
+    assert is_editable(COMBO, True, True, False, False, "Win32", rect)        # editable combobox with value
+    assert not is_editable(COMBO, True, True, True, False, "Win32", rect)     # read-only dropdown
+

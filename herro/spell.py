@@ -6,7 +6,6 @@ real word. Must be created and used on one COM thread.
 """
 from __future__ import annotations
 
-import ctypes
 import functools
 import logging
 from ctypes import HRESULT, POINTER, c_int, c_void_p, c_wchar_p

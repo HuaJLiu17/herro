@@ -10,9 +10,7 @@ import json
 import logging
 import os
 import queue
-import sys
 import threading
-from ctypes import POINTER, cast
 
 from .config import APP_DIR
 
@@ -24,7 +22,7 @@ AUDIO_SESSION_STATE_ACTIVE = 1
 class AudioMuter:
     def __init__(self):
         self._jobs: queue.Queue = queue.Queue()
-        self._muted: list = []  # (instance id, ISimpleAudioVolume)
+        self._muted: list[str] = []  # session instance identifiers
         threading.Thread(target=self._run, name="herro-mute", daemon=True).start()
         self._jobs.put(self._restore_after_crash)
 
@@ -44,16 +42,18 @@ class AudioMuter:
 
     # --- worker thread -----------------------------------------------------------------
     def _run(self) -> None:
-        sys.coinit_flags = 0
-        import comtypes
-
-        comtypes.CoInitializeEx(0)
-        while True:
-            job = self._jobs.get()
-            try:
-                job()
-            except Exception:  # noqa: BLE001 - muting is a nicety; never break dictation
-                log.exception("audio mute job failed")
+        import ctypes
+        COINIT_MULTITHREADED = 0x0
+        ctypes.windll.ole32.CoInitializeEx(None, COINIT_MULTITHREADED)
+        try:
+            while True:
+                job = self._jobs.get()
+                try:
+                    job()
+                except Exception:  # noqa: BLE001 - muting is a nicety; never break dictation
+                    log.exception("audio mute job failed")
+        finally:
+            ctypes.windll.ole32.CoUninitialize()
 
     def _sessions(self):
         from comtypes import CLSCTX_ALL
@@ -61,47 +61,64 @@ class AudioMuter:
             DEVICE_STATE, AudioUtilities, EDataFlow, IAudioSessionControl2, IAudioSessionManager2, ISimpleAudioVolume,
         )
 
-        devices = AudioUtilities.GetDeviceEnumerator().EnumAudioEndpoints(
-            EDataFlow.eRender.value, DEVICE_STATE.ACTIVE.value
-        )
+        try:
+            devices = AudioUtilities.GetDeviceEnumerator().EnumAudioEndpoints(
+                EDataFlow.eRender.value, DEVICE_STATE.ACTIVE.value
+            )
+        except Exception:
+            return
+
         for i in range(devices.GetCount()):
             try:
-                manager = cast(devices.Item(i).Activate(IAudioSessionManager2._iid_, CLSCTX_ALL, None),
-                               POINTER(IAudioSessionManager2))
+                dev = devices.Item(i)
+                manager = dev.Activate(IAudioSessionManager2._iid_, CLSCTX_ALL, None).QueryInterface(IAudioSessionManager2)
                 sessions = manager.GetSessionEnumerator()
             except Exception:  # noqa: BLE001 - a device can disappear mid-enumeration
                 continue
             for j in range(sessions.GetCount()):
-                control = sessions.GetSession(j)
-                if control is None:
+                try:
+                    control = sessions.GetSession(j)
+                    if control is None:
+                        continue
+                    control2 = control.QueryInterface(IAudioSessionControl2)
+                    yield control2, control2.QueryInterface(ISimpleAudioVolume)
+                except Exception:
                     continue
-                control2 = control.QueryInterface(IAudioSessionControl2)
-                yield control2, control2.QueryInterface(ISimpleAudioVolume)
 
     def _mute(self, only_pids: set[int] | None = None) -> None:
         if self._muted:
             return
         me = os.getpid()
         for control, volume in self._sessions():
-            pid = control.GetProcessId()
+            try:
+                pid = control.GetProcessId()
+            except Exception:
+                continue
             if only_pids is not None and pid not in only_pids:
                 continue
             if pid in (0, me) or control.GetState() != AUDIO_SESSION_STATE_ACTIVE or volume.GetMute():
                 continue
-            volume.SetMute(1, None)
-            self._muted.append((control.GetSessionInstanceIdentifier(), volume))
+            try:
+                volume.SetMute(1, None)
+                self._muted.append(control.GetSessionInstanceIdentifier())
+            except Exception:
+                pass
         if self._muted:
-            STATE_FILE.write_text(json.dumps([sid for sid, _ in self._muted]), encoding="utf-8")
+            STATE_FILE.write_text(json.dumps(self._muted), encoding="utf-8")
             log.info("muted %d audio session(s)", len(self._muted))
 
     def _unmute(self) -> None:
-        for _, volume in self._muted:
-            try:
-                volume.SetMute(0, None)
-            except Exception:  # noqa: BLE001 - the app may have closed meanwhile
-                pass
+        if not self._muted:
+            return
+        ids = set(self._muted)
         self._muted = []
         STATE_FILE.unlink(missing_ok=True)
+        for control, volume in self._sessions():
+            try:
+                if control.GetSessionInstanceIdentifier() in ids:
+                    volume.SetMute(0, None)
+            except Exception:  # noqa: BLE001 - the app may have closed meanwhile
+                pass
 
     def _restore_after_crash(self) -> None:
         try:
@@ -110,8 +127,11 @@ class AudioMuter:
             return
         restored = 0
         for control, volume in self._sessions():
-            if control.GetSessionInstanceIdentifier() in ids and volume.GetMute():
-                volume.SetMute(0, None)
-                restored += 1
+            try:
+                if control.GetSessionInstanceIdentifier() in ids and volume.GetMute():
+                    volume.SetMute(0, None)
+                    restored += 1
+            except Exception:
+                pass
         STATE_FILE.unlink(missing_ok=True)
         log.warning("restored %d audio session(s) left muted by a previous run", restored)

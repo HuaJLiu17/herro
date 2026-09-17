@@ -56,6 +56,45 @@ class Settings:
         SETTINGS_PATH.write_text(json.dumps(asdict(self), indent=2), encoding="utf-8")
 
 
+CRASH_LOG = APP_DIR / "crash.log"
+
+
+def setup_crash_reporting() -> None:
+    """Record where Herro dies: native crashes dump every thread's stack to crash.log, and
+    uncaught Python errors in any thread go to herro.log."""
+    import datetime as dt
+    import faulthandler
+    import threading
+
+    stream = open(CRASH_LOG, "a", encoding="utf-8", buffering=1)  # noqa: SIM115 - kept open for the process lifetime
+    stream.write(f"\n=== Herro pid {os.getpid()} started {dt.datetime.now():%Y-%m-%d %H:%M:%S} ===\n")
+    faulthandler.enable(stream, all_threads=True)
+    setup_crash_reporting.stream = stream  # keep a reference so the file stays open
+
+    def log_uncaught(exc_type, exc, tb):
+        log.critical("uncaught exception", exc_info=(exc_type, exc, tb))
+
+    sys.excepthook = log_uncaught
+    threading.excepthook = lambda args: log.critical(
+        "uncaught exception in thread %s", args.thread.name if args.thread else "?",
+        exc_info=(args.exc_type, args.exc_value, args.exc_traceback),
+    )
+
+    try:
+        from comtypes._post_coinit.unknwn import _compointer_base
+        orig_del = _compointer_base.__del__
+
+        def safe_del(self, *args, **kwargs):
+            try:
+                orig_del(self, *args, **kwargs)
+            except (Exception, OSError):
+                pass
+
+        _compointer_base.__del__ = safe_del
+    except Exception:
+        pass
+
+
 def setup_logging() -> None:
     from logging.handlers import RotatingFileHandler
 

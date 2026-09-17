@@ -47,11 +47,15 @@ def card(name: str = "Card") -> QFrame:
 
 
 def clear_layout(layout) -> None:
+    if layout is None:
+        return
     while layout.count():
         item = layout.takeAt(0)
         if w := item.widget():
             w.setParent(None)  # disappear now, not at the next deferred-delete pass
             w.deleteLater()
+        elif sub := item.layout():
+            clear_layout(sub)
 
 
 def scroll_page(content: QWidget) -> QScrollArea:

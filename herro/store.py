@@ -43,6 +43,8 @@ class Store:
         self._db = sqlite3.connect(path, check_same_thread=False)
         self._lock = threading.Lock()
         with self._lock, self._db:
+            self._db.execute("PRAGMA journal_mode=WAL")
+            self._db.execute("PRAGMA synchronous=NORMAL")
             self._db.executescript(
                 """
                 CREATE TABLE IF NOT EXISTS history(
@@ -51,6 +53,7 @@ class Store:
                 CREATE TABLE IF NOT EXISTS dictionary(
                     id INTEGER PRIMARY KEY, word TEXT UNIQUE COLLATE NOCASE, sounds_like TEXT);
                 CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT);
+                CREATE INDEX IF NOT EXISTS idx_history_created ON history(created DESC);
                 """
             )
             seeded = self._db.execute("SELECT 1 FROM meta WHERE key='seeded'").fetchone()

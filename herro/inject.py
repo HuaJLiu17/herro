@@ -46,7 +46,10 @@ def _copy(md: QMimeData | None) -> QMimeData | None:
         return None
     clone = QMimeData()
     for fmt in md.formats():
-        clone.setData(fmt, md.data(fmt))
+        try:
+            clone.setData(fmt, md.data(fmt))
+        except Exception:
+            pass
     return clone
 
 
@@ -85,6 +88,10 @@ def paste(text: str, restore_clipboard: bool = True, caret_to_end: bool = False)
     if saved is not None:
 
         def restore():
+            # Only restore if the clipboard still holds the text we put there.
+            # If the user copied something new in the meantime, don't clobber it.
+            if clipboard.text() != text:
+                return
             if saved.formats():
                 clipboard.setMimeData(saved)
             else:

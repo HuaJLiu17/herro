@@ -153,12 +153,12 @@ def top_window_on_monitor(monitor: int) -> int:
 @dataclass
 class Field:
     rect: tuple[int, int, int, int]  # left, top, width, height
-    element: object = None
 
     @property
     def center(self) -> tuple[int, int]:
         left, top, w, h = self.rect
         return int(left + w / 2), int(top + h / 2)
+
 
 
 def distance(rect: tuple[int, int, int, int], x: int, y: int) -> float:
@@ -178,9 +178,12 @@ def nearest(fields: list[Field], x: int, y: int) -> Field | None:
 
 def is_editable(control_type: int, focusable: bool, has_value: bool, read_only: bool, has_text: bool,
                 framework: str, rect) -> bool:
-    edit, document = 50004, 50030
+    edit, document, combo = 50004, 50030, 50003
     if not focusable or not rect or rect[2] < 4 or rect[3] < 4:
         return False
+    if control_type == combo:
+        # Modern chat inputs, search bars, autocomplete prompt boxes (read-only dropdowns are excluded)
+        return (has_value or has_text) and not read_only
     if control_type not in (edit, document):
         # Buttons and the like can expose a writable Value; only count custom editors that also have text.
         return has_text and has_value and not read_only
@@ -245,10 +248,11 @@ class Targeter:
             uia.TransactionTimeout = FIND_TIMEOUT_MS
             self._U, self._uia = U, uia
             self._cond = uia.CreateAndConditionFromArray([
-                uia.CreateOrCondition(
+                uia.CreateOrConditionFromArray([
                     uia.CreatePropertyCondition(U.UIA_ControlTypePropertyId, U.UIA_EditControlTypeId),
                     uia.CreatePropertyCondition(U.UIA_ControlTypePropertyId, U.UIA_DocumentControlTypeId),
-                ),
+                    uia.CreatePropertyCondition(U.UIA_ControlTypePropertyId, U.UIA_ComboBoxControlTypeId),
+                ]),
                 uia.CreatePropertyCondition(U.UIA_IsOffscreenPropertyId, False),
                 uia.CreatePropertyCondition(U.UIA_IsEnabledPropertyId, True),
             ])
@@ -268,7 +272,12 @@ class Targeter:
                 fut.set_result(fn(*args) if self._uia is not None else None)
             except Exception as exc:  # noqa: BLE001
                 log.exception("targeting failed")
-                fut.set_exception(exc)
+                # Hand back a plain error: the original's traceback holds this thread's COM objects,
+                # and releasing those on the UI thread crashes the process.
+                fut.set_exception(RuntimeError(f"targeting failed: {exc}"))
+                exc.__traceback__ = None
+            finally:
+                fut = fn = args = None
 
     def _props(self):
         U = self._U
@@ -283,7 +292,7 @@ class Targeter:
         rect = tuple(int(v) for v in rect) if rect else None
         if is_editable(control_type, bool(focusable), bool(has_value), bool(read_only), bool(has_text),
                        framework or "", rect):
-            return Field(rect, element)
+            return Field(rect)
         return None
 
     def _focused(self):
@@ -310,7 +319,7 @@ class Targeter:
         # 2. The window the pointer is over, or the top window on this monitor.
         hwnd = root_window_at(x, y)
         if not is_app_window(hwnd):
-            hwnd = top_window_on_monitor(monitor)
+            hwnd = fg if (fg and is_app_window(fg) and monitor_of(fg) == monitor) else top_window_on_monitor(monitor)
         if not hwnd:
             return None
         app = process_name(hwnd)
@@ -367,9 +376,11 @@ class Targeter:
         if focused is None:
             return False
         try:
-            if self._uia.CompareElements(focused, fld.element):
-                return True
-            rect = tuple(int(v) for v in focused.CurrentBoundingRectangle)
+            r = focused.CurrentBoundingRectangle
+            if hasattr(r, "left"):
+                rect = (int(r.left), int(r.top), int(r.right - r.left), int(r.bottom - r.top))
+            else:
+                rect = tuple(int(v) for v in r)
         except Exception:  # noqa: BLE001
             return False
         left, top, w, h = fld.rect
@@ -400,7 +411,9 @@ class Targeter:
         if self._has_focus(fld):
             return moved
         try:
-            fld.element.SetFocus()
+            elem = self._uia.ElementFromPoint(self._U.tagPOINT(*fld.center))
+            if elem:
+                elem.SetFocus()
         except Exception:  # noqa: BLE001
             pass
         time.sleep(0.05)
@@ -413,6 +426,9 @@ class Targeter:
     def _click(x: int, y: int) -> None:
         back = cursor_pos()
         user32.SetCursorPos(x, y)
+        time.sleep(0.01)
         user32.mouse_event(MOUSEEVENTF_LEFTDOWN, 0, 0, 0, None)
+        time.sleep(0.01)
         user32.mouse_event(MOUSEEVENTF_LEFTUP, 0, 0, 0, None)
+        time.sleep(0.01)
         user32.SetCursorPos(*back)

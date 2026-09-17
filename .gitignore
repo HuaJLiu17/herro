@@ -3,3 +3,4 @@ __pycache__/
 *.pyc
 herro.ico
 .pytest_cache/
+diag/
