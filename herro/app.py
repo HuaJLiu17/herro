@@ -1,0 +1,287 @@
+"""Application controller: wires hotkey → microphone → Parakeet → cleanup → paste."""
+from __future__ import annotations
+
+import logging
+import queue
+import sys
+import threading
+import time
+from dataclasses import replace
+
+from PySide6.QtCore import QObject, QTimer, Signal
+from PySide6.QtGui import QAction
+from PySide6.QtNetwork import QLocalServer, QLocalSocket
+from PySide6.QtWidgets import QApplication, QMenu, QStyleFactory, QSystemTrayIcon
+
+from . import audio, inject
+from .cleanup import clean
+from .config import DB_PATH, HOTKEYS, Settings, set_launch_at_login, setup_logging
+from .engine import Engine
+from .hotkey import HotkeyListener
+from .hud import Hud
+from .store import Store
+from .theme import app_icon, palette, stylesheet
+from .ui import MainWindow
+
+log = logging.getLogger("herro")
+INSTANCE_KEY = "herro-single-instance"
+MIN_SECONDS = 0.3
+SILENCE_RMS = 0.004
+
+
+class HerroApp(QObject):
+    # Emitted from the hotkey/worker threads; Qt queues them onto the UI thread.
+    sig_start = Signal()
+    sig_stop = Signal()
+    sig_cancel = Signal(bool)
+    sig_lock = Signal()
+    sig_result = Signal(object)
+    sig_engine = Signal(str)
+
+    def __init__(self, qapp: QApplication):
+        super().__init__()
+        self.qapp = qapp
+        self.settings = Settings.load()
+        self.store = Store(DB_PATH)
+        self.engine = Engine()
+        self.engine_status = "Loading speech model…"
+        self.recorder = audio.Recorder()
+        self.hud = Hud(lambda: self.recorder.level)
+        self._target_app = ""
+        self._jobs: queue.Queue = queue.Queue()
+        self._recording = False
+        self.quitting = False
+
+        self.window = MainWindow(self)
+        self._setup_tray()
+
+        for sig, slot in [
+            (self.sig_start, self.on_start), (self.sig_stop, self.on_stop), (self.sig_cancel, self.on_cancel),
+            (self.sig_lock, self.on_lock), (self.sig_result, self.on_result), (self.sig_engine, self.on_engine),
+        ]:
+            sig.connect(slot)
+
+        self.hotkey = HotkeyListener(
+            self.settings.hotkey, self.sig_start.emit, self.sig_stop.emit, self.sig_cancel.emit, self.sig_lock.emit
+        )
+        self.hotkey.start()
+        threading.Thread(target=self._worker, name="herro-transcriber", daemon=True).start()
+        self.load_engine()
+
+    # --- setup ---------------------------------------------------------------
+    def _setup_tray(self) -> None:
+        self.tray = QSystemTrayIcon(app_icon(), self)
+        menu = QMenu()
+        open_action = QAction("Open Herro", menu, triggered=self.show_window)
+        self.pause_action = QAction("Pause dictation", menu, checkable=True, toggled=self.set_paused)
+        quit_action = QAction("Quit Herro", menu, triggered=self.quit)
+        menu.addAction(open_action)
+        menu.addAction(self.pause_action)
+        menu.addSeparator()
+        menu.addAction(quit_action)
+        self.tray.setContextMenu(menu)
+        self.tray.activated.connect(
+            lambda reason: self.show_window() if reason == QSystemTrayIcon.ActivationReason.Trigger else None
+        )
+        self._update_tray_tip()
+        self.tray.show()
+        self._menu = menu
+
+    def _update_tray_tip(self) -> None:
+        self.tray.setToolTip(f"Herro: hold {HOTKEYS[self.settings.hotkey]} to dictate\n{self.engine_status}")
+
+    def load_engine(self) -> None:
+        self.engine_status = "Loading speech model…"
+        self.window.set_status(self.engine_status)
+        device = self.settings.device
+
+        def run():
+            try:
+                backend = self.engine.load(device)
+                self.sig_engine.emit(f"Ready · {backend}")
+            except Exception as exc:  # noqa: BLE001
+                self.sig_engine.emit(f"Model failed to load: {exc}")
+
+        threading.Thread(target=run, name="herro-loader", daemon=True).start()
+
+    def on_engine(self, status: str) -> None:
+        self.engine_status = status
+        self.window.set_status(status)
+        self._update_tray_tip()
+
+    def show_window(self) -> None:
+        self.window.show()
+        self.window.raise_()
+        self.window.activateWindow()
+        self.window.refresh_current()
+
+    def notify_hidden(self) -> None:
+        if not getattr(self, "_told_hidden", False):
+            self._told_hidden = True
+            self.tray.showMessage(
+                "Herro is still listening for your key",
+                f"Hold {HOTKEYS[self.settings.hotkey]} to dictate. Quit from the tray icon.",
+                app_icon(), 3500,
+            )
+
+    def set_paused(self, paused: bool) -> None:
+        self.hotkey.enabled = not paused
+        if paused and self._recording:
+            self.on_cancel(True)
+
+    def update_settings(self, **changes) -> None:
+        old = self.settings
+        self.settings = replace(old, **changes)
+        self.settings.save()
+        if self.settings.hotkey != old.hotkey:
+            self.hotkey.set_hotkey(self.settings.hotkey)
+            self._update_tray_tip()
+        if self.settings.device != old.device:
+            self.load_engine()
+        if self.settings.launch_at_login != old.launch_at_login:
+            try:
+                set_launch_at_login(self.settings.launch_at_login)
+            except OSError:
+                log.exception("could not update launch-at-login")
+
+    def quit(self) -> None:
+        self.quitting = True
+        self.hotkey.stop()
+        self.recorder.cancel()
+        self.tray.hide()
+        self.qapp.quit()
+
+    # --- dictation flow ----------------------------------------------------------
+    def on_start(self) -> None:
+        log.debug("start")
+        self._target_app = inject.foreground_app()
+        try:
+            self.recorder.start(self.settings.microphone)
+        except Exception as exc:  # noqa: BLE001
+            log.exception("microphone failed")
+            self.hotkey.reset()
+            self._fail(f"Microphone unavailable: {exc}"[:80])
+            return
+        self._recording = True
+        self._started = time.monotonic()
+        self.hud.listening()
+        if self.settings.sounds:
+            audio.play("start")
+
+    def on_lock(self) -> None:
+        log.debug("lock")
+        if self._recording:
+            self.hud.listening(locked=True)
+
+    def on_cancel(self, quiet: bool) -> None:
+        log.debug("cancel quiet=%s", quiet)
+        if not self._recording:
+            return
+        self._recording = False
+        self.recorder.cancel()
+        if quiet:
+            self.hud.hide_now()
+        else:
+            self.hud.message("Cancelled", 900)
+
+    def on_stop(self) -> None:
+        log.debug("stop recording=%s", self._recording)
+        if not self._recording:
+            return
+        self._recording = False
+        clip, sr = self.recorder.stop()
+        peak = self.recorder.peak
+        seconds = len(clip) / sr if sr else 0
+        if self.settings.sounds:
+            audio.play("stop")
+        if seconds < MIN_SECONDS:
+            self.hud.hide_now()
+            return
+        if peak < SILENCE_RMS:
+            self._fail("No sound from the microphone")
+            return
+        if not self.engine.ready.is_set():
+            self.hud.message("Model still loading, one moment…", 2500)
+        else:
+            self.hud.working()
+        self._jobs.put((clip, sr, seconds, self._target_app))
+
+    def _worker(self) -> None:
+        while True:
+            clip, sr, seconds, app = self._jobs.get()
+            t = time.perf_counter()
+            try:
+                raw = self.engine.transcribe(clip, sr)
+                result = {"raw": raw, "latency": time.perf_counter() - t, "seconds": seconds, "app": app}
+            except Exception as exc:  # noqa: BLE001
+                log.exception("transcription failed")
+                result = {"error": str(exc)}
+            self.sig_result.emit(result)
+
+    def on_result(self, result: dict) -> None:
+        if "error" in result:
+            self._fail(f"Transcription failed: {result['error']}"[:80])
+            return
+        raw = result["raw"]
+        text = clean(raw, self.store.dictionary(), self.settings.remove_fillers)
+        log.info("%.1fs audio → %.2fs: %r", result["seconds"], result["latency"], text)
+        if not text:
+            self.hud.message("Didn't catch that", 1400)
+            return
+        self.store.add_history(raw, text, result["seconds"], result["latency"], result["app"])
+        self._paste_when_key_released(text + (" " if self.settings.trailing_space else ""))
+        if self.window.isVisible():
+            self.window.refresh_current()
+
+    def _paste_when_key_released(self, text: str, waited: int = 0) -> None:
+        # Pasting while a modifier hotkey is still down would turn Ctrl+V into e.g. Ctrl+Alt+V.
+        if self.hotkey.is_down and waited < 3000:
+            QTimer.singleShot(30, lambda: self._paste_when_key_released(text, waited + 30))
+            return
+        if self._recording:
+            # A new dictation already started; don't paste into the middle of it.
+            QTimer.singleShot(0, lambda: self.hud.hide_now())
+        else:
+            self.hud.hide_now()
+        log.debug("paste after %d ms wait into %s", waited, inject.foreground_app())
+        inject.paste(text, self.settings.restore_clipboard)
+
+    def _fail(self, message: str) -> None:
+        if self.settings.sounds:
+            audio.play("error")
+        self.hud.message(message, 2600)
+
+
+def _already_running() -> bool:
+    sock = QLocalSocket()
+    sock.connectToServer(INSTANCE_KEY)
+    if sock.waitForConnected(300):
+        sock.write(b"show")
+        sock.flush()
+        sock.waitForBytesWritten(300)
+        return True
+    return False
+
+
+def main() -> int:
+    setup_logging()
+    qapp = QApplication(sys.argv)
+    qapp.setApplicationName("Herro")
+    qapp.setQuitOnLastWindowClosed(False)
+    if _already_running():
+        return 0
+    QLocalServer.removeServer(INSTANCE_KEY)
+    server = QLocalServer()
+    server.listen(INSTANCE_KEY)
+
+    qapp.setStyle(QStyleFactory.create("Fusion"))
+    qapp.setWindowIcon(app_icon())
+    qapp.setStyleSheet(stylesheet(palette()))
+    qapp.styleHints().colorSchemeChanged.connect(lambda _: qapp.setStyleSheet(stylesheet(palette())))
+
+    herro = HerroApp(qapp)
+    server.newConnection.connect(lambda: (server.nextPendingConnection(), herro.show_window()))
+    if "--background" not in sys.argv:
+        herro.show_window()
+    log.info("Herro started")
+    return qapp.exec()

@@ -1,0 +1,93 @@
+"""Paths and user settings."""
+from __future__ import annotations
+
+import json
+import logging
+import os
+import sys
+from dataclasses import asdict, dataclass, fields
+from pathlib import Path
+
+APP_NAME = "Herro"
+APP_DIR = Path(os.environ.get("APPDATA", Path.home())) / APP_NAME
+APP_DIR.mkdir(parents=True, exist_ok=True)
+DB_PATH = APP_DIR / "herro.db"
+SETTINGS_PATH = APP_DIR / "settings.json"
+LOG_PATH = APP_DIR / "herro.log"
+
+HOTKEYS = {
+    "right_ctrl": "Right Ctrl",
+    "right_alt": "Right Alt",
+    "f9": "F9",
+    "scroll_lock": "Scroll Lock",
+    "pause": "Pause",
+}
+DEVICES = {"gpu": "GPU (DirectML)", "cpu": "CPU (int8)"}
+
+log = logging.getLogger("herro")
+
+
+@dataclass
+class Settings:
+    hotkey: str = "right_ctrl"
+    device: str = "gpu"
+    microphone: str = ""  # empty = Windows default input
+    remove_fillers: bool = True
+    trailing_space: bool = True
+    sounds: bool = True
+    restore_clipboard: bool = True
+    launch_at_login: bool = False
+
+    @classmethod
+    def load(cls) -> "Settings":
+        try:
+            data = json.loads(SETTINGS_PATH.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return cls()
+        known = {f.name for f in fields(cls)}
+        s = cls(**{k: v for k, v in data.items() if k in known})
+        if s.hotkey not in HOTKEYS:
+            s.hotkey = cls.hotkey
+        if s.device not in DEVICES:
+            s.device = cls.device
+        return s
+
+    def save(self) -> None:
+        SETTINGS_PATH.write_text(json.dumps(asdict(self), indent=2), encoding="utf-8")
+
+
+def setup_logging() -> None:
+    from logging.handlers import RotatingFileHandler
+
+    handler = RotatingFileHandler(LOG_PATH, maxBytes=1_000_000, backupCount=2, encoding="utf-8")
+    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
+    root = logging.getLogger()
+    root.setLevel(logging.DEBUG if os.environ.get("HERRO_DEBUG") else logging.INFO)
+    root.addHandler(handler)
+    # pythonw has no console; libraries that print progress bars need somewhere to write.
+    if sys.stdout is None or sys.stderr is None:
+        stream = open(APP_DIR / "console.log", "a", encoding="utf-8", buffering=1)  # noqa: SIM115
+        sys.stdout = sys.stdout or stream
+        sys.stderr = sys.stderr or stream
+    else:
+        for stream in (sys.stdout, sys.stderr):
+            if hasattr(stream, "reconfigure"):
+                stream.reconfigure(errors="replace")
+        root.addHandler(logging.StreamHandler())
+
+
+def set_launch_at_login(enabled: bool) -> None:
+    import winreg
+
+    key_path = r"Software\Microsoft\Windows\CurrentVersion\Run"
+    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key_path, 0, winreg.KEY_SET_VALUE) as key:
+        if enabled:
+            exe = Path(sys.executable)
+            pythonw = exe.with_name("pythonw.exe") if exe.name.lower() == "python.exe" else exe
+            script = Path(__file__).resolve().parent.parent / "Herro.pyw"
+            winreg.SetValueEx(key, APP_NAME, 0, winreg.REG_SZ, f'"{pythonw}" "{script}" --background')
+        else:
+            try:
+                winreg.DeleteValue(key, APP_NAME)
+            except FileNotFoundError:
+                pass
