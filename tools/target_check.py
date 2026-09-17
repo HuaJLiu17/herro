@@ -4,6 +4,8 @@ It briefly takes focus. Keys are only sent while the test window is in front,
 and focus is returned to the previously active window at the end.
 """
 import ctypes, os, sys, time
+if "--unattended" not in sys.argv:
+    sys.exit("This test types into windows. Run it only while nobody is using the PC: add --unattended.")
 os.environ["QT_ENABLE_HIGHDPI_SCALING"] = "0"  # widget coordinates == screen pixels
 sys.path.insert(0, ".")
 from PySide6.QtCore import QTimer

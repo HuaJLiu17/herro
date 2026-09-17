@@ -22,7 +22,10 @@ from ctypes import wintypes
 from dataclasses import dataclass
 from pathlib import Path
 
+from .context import Surroundings, fit
+
 log = logging.getLogger("herro.target")
+CONTEXT_BEFORE, CONTEXT_AFTER = 300, 80  # characters read around the caret
 
 SHELL_CLASSES = {
     "Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd", "NotifyIconOverflowWindow",
@@ -204,10 +207,15 @@ class Targeter:
     def __init__(self):
         self._jobs: queue.Queue = queue.Queue()
         self._uia = None
+        self._is_word = None
         threading.Thread(target=self._run, name="herro-targeting", daemon=True).start()
 
     def resolve(self, x: int, y: int) -> Future:
         return self._submit(self._resolve, x, y)
+
+    def prepare(self, text: str, trailing_space: bool, keep: set[str]) -> Future:
+        """Fit text to what surrounds the caret in the focused field (see context.fit)."""
+        return self._submit(self._prepare, text, trailing_space, keep)
 
     def activate(self, target: Target) -> Future:
         """Focus the target. Result: "field" if Herro focused the text field itself, "window" if it only
@@ -247,6 +255,9 @@ class Targeter:
             self._cache = uia.CreateCacheRequest()
             for pid in self._props():
                 self._cache.AddProperty(pid)
+            from .spell import make_checker
+
+            self._is_word = make_checker()
         except Exception:  # noqa: BLE001 - targeting is optional; dictation still pastes into the focus
             log.exception("UI Automation unavailable")
         while True:
@@ -313,6 +324,38 @@ class Targeter:
                 return None  # nothing to improve on; paste into whatever has focus
             return Target(hwnd, app, "window only", focus_id=focus_id)
         return Target(hwnd, app, f"nearest of {len(fields)} fields", text_field=best, focus_id=focus_id)
+
+    def _read_context(self) -> Surroundings | None:
+        U = self._U
+        focused, _ = self._focused()
+        if focused is None or not self._field(focused, cached=False):
+            return None
+        if focused.GetCurrentPropertyValue(U.UIA_IsPasswordPropertyId):
+            return None  # never read password fields
+        pattern = focused.GetCurrentPattern(U.UIA_TextPatternId)
+        if not pattern:
+            return None
+        text = pattern.QueryInterface(U.IUIAutomationTextPattern)
+        selections = text.GetSelection()
+        if not selections or selections.Length == 0:
+            return None
+        sel = selections.GetElement(0)
+        start, end = U.TextPatternRangeEndpoint_Start, U.TextPatternRangeEndpoint_End
+        before = sel.Clone()
+        before.MoveEndpointByRange(end, sel, start)
+        before.MoveEndpointByUnit(start, U.TextUnit_Character, -CONTEXT_BEFORE)
+        after = sel.Clone()
+        after.MoveEndpointByRange(start, sel, end)
+        after.MoveEndpointByUnit(end, U.TextUnit_Character, CONTEXT_AFTER)
+        return Surroundings(before.GetText(CONTEXT_BEFORE), after.GetText(CONTEXT_AFTER), sel.GetText(1000))
+
+    def _prepare(self, text: str, trailing_space: bool, keep: set[str]) -> str:
+        try:
+            ctx = self._read_context()
+        except Exception:  # noqa: BLE001 - apps without a usable text pattern
+            ctx = None
+        log.debug("context: %s", "found" if ctx else "none")
+        return fit(text, ctx, trailing_space, self._is_word, keep)
 
     def _allow_foreground(self) -> None:
         # Windows lets the process that sent the last input change the foreground window.

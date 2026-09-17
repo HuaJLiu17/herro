@@ -29,6 +29,8 @@ class Settings:
     trailing_space: bool = True
     sounds: bool = True
     restore_clipboard: bool = True
+    mute_audio: bool = True  # mute other apps while dictating
+    match_context: bool = True  # fit capitals/punctuation/spacing to the surrounding text
     smart_target: bool = True  # paste into the field nearest the pointer if you're not typing in one
     launch_at_login: bool = False
 

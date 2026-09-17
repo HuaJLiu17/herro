@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 SEED_DICTIONARY = [
-    ("Herro", "harrow, herrow, hero app"),
+    ("Herro", "harrow, herrow, hurrel, hurrell, hero app"),
     ("Claude Code", "cloud code, claw code, clawed code, clod code"),
     ("Claude", "clawed, claud"),
     ("Parakeet", "parakeets"),

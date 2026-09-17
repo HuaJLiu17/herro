@@ -4,6 +4,8 @@ Run Herro first with HERRO_FAKE_AUDIO pointing at a WAV so no microphone is need
 """
 import sys
 import time
+if "--unattended" not in sys.argv:
+    sys.exit("This test types into windows. Run it only while nobody is using the PC: add --unattended.")
 import tkinter as tk
 from pynput.keyboard import Controller, Key
 

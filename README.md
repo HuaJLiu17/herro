@@ -41,6 +41,32 @@ Turn it off in Settings (“If I'm not typing in a text field, use the one neare
 to always paste into whatever has keyboard focus. Windows doesn't let Herro look inside apps running as
 administrator; for those Herro pastes into the current focus.
 
+### Fitting into what you already wrote
+
+Before pasting, Herro reads a few hundred characters around the caret (never password fields) and adjusts
+the dictation so it reads as part of that text:
+
+- **Mid-sentence** (including when you select a few words and re-dictate them): the first word is lowercased
+  if it's an ordinary word ("Some words" → "some words"), and the model's closing period is dropped when the
+  sentence carries on. Names, acronyms, "I" and your dictionary words keep their capitals; the Windows spell
+  checker tells ordinary words ("quick") from names ("Claude").
+- **After a finished sentence or at the start of a field**: capitalized as usual.
+- **Before punctuation**: no doubled periods ("Herro. ." → "Herro.").
+- **Spacing**: a space is added before/after only where one is missing.
+
+Apps that don't expose their text to Windows get the old behavior. Turn it off in Settings ("Match capitals,
+punctuation and spacing to the text around the cursor").
+
+I also tried giving the speech model the audio of your previous dictation as context. It made no difference to
+short re-dictations, so Herro doesn't do it. Words the model keeps mishearing belong in the Dictionary.
+
+### Mute audio while dictating
+
+While you hold the shortcut, Herro mutes every app that is playing sound (on all output devices) and unmutes
+exactly those apps when you stop. Apps you had muted yourself stay muted, and Herro's own sounds still play.
+If Herro crashes mid-dictation, the next start unmutes what it muted. Settings: "Mute music and other audio
+while I dictate".
+
 ### Custom shortcut
 
 Settings → **Dictation shortcut** → **Change**, then press any key, combination or mouse side button and let go
@@ -116,7 +142,10 @@ are restored after pasting.
 - `HERRO_FAKE_AUDIO=path.wav` replays a file instead of the microphone; `HERRO_DEBUG=1` enables debug logging.
 - `tools/stall_check.py in-process|helper` measures how long Windows holds a keystroke while the app is busy;
   `tools/host_check.py` exercises the helper with F24. Both are safe to run any time.
+- `tools/mute_check.py` tests muting on a silent tone of its own (your audio isn't touched).
+- `tools/target_check.py`, `tools/context_check.py` and `tools/e2e.py` type into windows, so they only run with
+  `--unattended`; use them only while nobody is using the PC.
 - `tools/target_check.py` exercises text-field targeting against a test window (briefly takes focus;
   keys are only sent while its window is in front); `tools/uia_probe.py` lists the text fields Windows
   exposes in your open windows (read-only).
-- `pytest tests` runs the cleanup, audio-splitting and hotkey tests.
+- `pytest tests` runs the cleanup, context, targeting, audio-splitting and hotkey tests.

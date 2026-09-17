@@ -56,6 +56,11 @@ def _send_ctrl_v() -> None:
         _kb.release(_V)
 
 
+def caret_to_end() -> None:
+    """Ctrl+End: collapse a selection and put the caret at the end of the field."""
+    _send_ctrl_end()
+
+
 def _send_ctrl_end() -> None:
     with _kb.pressed(Key.ctrl):
         _kb.press(Key.end)

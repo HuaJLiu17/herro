@@ -16,10 +16,12 @@ from PySide6.QtWidgets import QApplication, QMenu, QStyleFactory, QSystemTrayIco
 
 from . import audio, inject
 from .cleanup import clean
+from .context import fit
 from .config import DB_PATH, Settings, set_launch_at_login, setup_logging
 from .engine import Engine
 from .hotkey_host import HotkeyClient
 from .hud import Hud
+from .mute import AudioMuter
 from .store import Store
 from .target import Targeter, cursor_pos
 from .theme import app_icon, palette, stylesheet
@@ -51,6 +53,7 @@ class HerroApp(QObject):
         self.recorder = audio.Recorder()
         self.hud = Hud(lambda: self.recorder.level)
         self.targeter = Targeter()
+        self.muter = AudioMuter()
         self._target_app = ""
         self._target = None
         self._jobs: queue.Queue = queue.Queue()
@@ -155,6 +158,7 @@ class HerroApp(QObject):
 
     def quit(self) -> None:
         self.quitting = True
+        self.muter.restore_now()
         self.hotkey.stop()
         self.recorder.cancel()
         self.tray.hide()
@@ -183,8 +187,11 @@ class HerroApp(QObject):
         if not self._recording or session != self._session:
             return
         self.hud.listening(locked)
-        if not self._feedback and self.settings.sounds:
-            audio.play("start")
+        if not self._feedback:
+            if self.settings.sounds:
+                audio.play("start")
+            if self.settings.mute_audio:
+                self.muter.mute_others()
         self._feedback = True
 
     def on_lock(self) -> None:
@@ -197,6 +204,7 @@ class HerroApp(QObject):
         if not self._recording:
             return
         self._recording = False
+        self.muter.restore()
         self.recorder.cancel()
         if quiet:
             self.hud.hide_now()
@@ -208,6 +216,7 @@ class HerroApp(QObject):
         if not self._recording:
             return
         self._recording = False
+        self.muter.restore()
         clip, sr = self.recorder.stop()
         peak = self.recorder.peak
         seconds = len(clip) / sr if sr else 0
@@ -258,7 +267,7 @@ class HerroApp(QObject):
             self.hud.message("Didn't catch that", 1400)
             return
         self.store.add_history(raw, text, result["seconds"], result["latency"], result["app"])
-        self._paste_when_key_released(text + (" " if self.settings.trailing_space else ""), result["target"])
+        self._paste_when_key_released(text, result["target"])
         if self.window.isVisible():
             self.window.refresh_current()
 
@@ -270,7 +279,7 @@ class HerroApp(QObject):
         self.hud.hide_now()
         if target is None or target.keep_focus or self._recording:
             # No better target, or a new dictation already started: paste into the current focus.
-            self._paste(text, "")
+            self._fit_and_paste(text)
             return
         future = self.targeter.activate(target)
         started = time.monotonic()
@@ -283,15 +292,43 @@ class HerroApp(QObject):
                 moved = future.result(timeout=0) or ""
             except Exception:  # noqa: BLE001 - includes timing out; paste where focus is
                 moved = ""
-            self._paste(text, moved)
+            if moved == "field":
+                # Herro focused this field itself; its text may be all selected. Append instead.
+                inject.caret_to_end()
+                QTimer.singleShot(60, lambda: self._fit_and_paste(text))
+            else:
+                self._fit_and_paste(text)
 
         check()
 
-    def _paste(self, text: str, moved: str) -> None:
-        log.debug("paste into %s (focus moved: %s)", inject.foreground_app(), moved or "no")
-        inject.paste(text, self.settings.restore_clipboard, caret_to_end=moved == "field")
+    def _fit_and_paste(self, text: str) -> None:
+        """Match the text to what's around the caret (capitals, punctuation, spacing), then paste."""
+        trailing = self.settings.trailing_space
+        if not self.settings.match_context:
+            self._paste(fit(text, None, trailing))
+            return
+        keep = {w for e in self.store.dictionary() for w in e.word.split()}
+        future = self.targeter.prepare(text, trailing, keep)
+        started = time.monotonic()
+
+        def check():
+            if not future.done() and time.monotonic() - started < 0.3:
+                QTimer.singleShot(10, check)
+                return
+            try:
+                fitted = future.result(timeout=0)
+            except Exception:  # noqa: BLE001 - includes timing out
+                fitted = None
+            self._paste(fitted if fitted is not None else fit(text, None, trailing))
+
+        check()
+
+    def _paste(self, text: str) -> None:
+        log.debug("paste into %s", inject.foreground_app())
+        inject.paste(text, self.settings.restore_clipboard)
 
     def _fail(self, message: str) -> None:
+        self.muter.restore()
         if self.settings.sounds:
             audio.play("error")
         self.hud.message(message, 2600)

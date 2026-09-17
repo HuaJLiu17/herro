@@ -445,6 +445,8 @@ class SettingsPage(QWidget):
             ("remove_fillers", "Remove filler words (um, uh)"),
             ("trailing_space", "Add a space after each dictation"),
             ("smart_target", "If I'm not typing in a text field, use the one nearest my mouse pointer"),
+            ("match_context", "Match capitals, punctuation and spacing to the text around the cursor"),
+            ("mute_audio", "Mute music and other audio while I dictate"),
             ("restore_clipboard", "Restore my clipboard after pasting"),
             ("sounds", "Play start and stop sounds"),
             ("launch_at_login", "Start Herro when I sign in to Windows"),
