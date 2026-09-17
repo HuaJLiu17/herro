@@ -56,15 +56,27 @@ def _send_ctrl_v() -> None:
         _kb.release(_V)
 
 
-def paste(text: str, restore_clipboard: bool = True) -> None:
-    """Must be called on the Qt main thread."""
+def _send_ctrl_end() -> None:
+    with _kb.pressed(Key.ctrl):
+        _kb.press(Key.end)
+        _kb.release(Key.end)
+
+
+def paste(text: str, restore_clipboard: bool = True, caret_to_end: bool = False) -> None:
+    """Must be called on the Qt main thread.
+
+    caret_to_end: Herro just focused this field itself, so move the caret to the end first; a newly
+    focused field often has all its text selected, and pasting would replace it.
+    """
+    if caret_to_end:
+        _send_ctrl_end()
     clipboard = QGuiApplication.clipboard()
     saved = _copy(clipboard.mimeData()) if restore_clipboard else None
     md = QMimeData()
     md.setText(text)
     md.setData(_EXCLUDE, QByteArray())
     clipboard.setMimeData(md)
-    QTimer.singleShot(40, _send_ctrl_v)
+    QTimer.singleShot(60 if caret_to_end else 40, _send_ctrl_v)
     if saved is not None:
 
         def restore():

@@ -21,6 +21,7 @@ from .engine import Engine
 from .hotkey_host import HotkeyClient
 from .hud import Hud
 from .store import Store
+from .target import Targeter, cursor_pos
 from .theme import app_icon, palette, stylesheet
 from .ui import MainWindow
 
@@ -49,7 +50,9 @@ class HerroApp(QObject):
         self.engine_status = "Loading speech model…"
         self.recorder = audio.Recorder()
         self.hud = Hud(lambda: self.recorder.level)
+        self.targeter = Targeter()
         self._target_app = ""
+        self._target = None
         self._jobs: queue.Queue = queue.Queue()
         self._recording = False
         self._feedback = False
@@ -161,6 +164,8 @@ class HerroApp(QObject):
     def on_start(self) -> None:
         log.debug("start")
         self._target_app = inject.foreground_app()
+        # Work out where the text should go while you talk, from where the pointer is now.
+        self._target = self.targeter.resolve(*cursor_pos()) if self.settings.smart_target else None
         try:
             self.recorder.start(self.settings.microphone)
         except Exception as exc:  # noqa: BLE001
@@ -218,15 +223,25 @@ class HerroApp(QObject):
             self.hud.message("Model still loading, one moment…", 2500)
         else:
             self.hud.working()
-        self._jobs.put((clip, sr, seconds, self._target_app))
+        self._jobs.put((clip, sr, seconds, self._target_app, self._target))
 
     def _worker(self) -> None:
         while True:
-            clip, sr, seconds, app = self._jobs.get()
+            clip, sr, seconds, app, target_future = self._jobs.get()
             t = time.perf_counter()
             try:
                 raw = self.engine.transcribe(clip, sr)
-                result = {"raw": raw, "latency": time.perf_counter() - t, "seconds": seconds, "app": app}
+                latency = time.perf_counter() - t
+                target = None
+                if target_future is not None:
+                    try:
+                        target = target_future.result(timeout=2)
+                    except Exception:  # noqa: BLE001 - fall back to pasting into the current focus
+                        log.warning("no text-field target (search failed or timed out)")
+                if target is not None:
+                    app = target.app or app
+                    log.info("target: %s in %s", target.reason, app)
+                result = {"raw": raw, "latency": latency, "seconds": seconds, "app": app, "target": target}
             except Exception as exc:  # noqa: BLE001
                 log.exception("transcription failed")
                 result = {"error": str(exc)}
@@ -243,22 +258,38 @@ class HerroApp(QObject):
             self.hud.message("Didn't catch that", 1400)
             return
         self.store.add_history(raw, text, result["seconds"], result["latency"], result["app"])
-        self._paste_when_key_released(text + (" " if self.settings.trailing_space else ""))
+        self._paste_when_key_released(text + (" " if self.settings.trailing_space else ""), result["target"])
         if self.window.isVisible():
             self.window.refresh_current()
 
-    def _paste_when_key_released(self, text: str, waited: int = 0) -> None:
+    def _paste_when_key_released(self, text: str, target, waited: int = 0) -> None:
         # Pasting while a modifier hotkey is still down would turn Ctrl+V into e.g. Ctrl+Alt+V.
         if self.hotkey.is_down and waited < 3000:
-            QTimer.singleShot(30, lambda: self._paste_when_key_released(text, waited + 30))
+            QTimer.singleShot(30, lambda: self._paste_when_key_released(text, target, waited + 30))
             return
-        if self._recording:
-            # A new dictation already started; don't paste into the middle of it.
-            QTimer.singleShot(0, lambda: self.hud.hide_now())
-        else:
-            self.hud.hide_now()
-        log.debug("paste after %d ms wait into %s", waited, inject.foreground_app())
-        inject.paste(text, self.settings.restore_clipboard)
+        self.hud.hide_now()
+        if target is None or target.keep_focus or self._recording:
+            # No better target, or a new dictation already started: paste into the current focus.
+            self._paste(text, "")
+            return
+        future = self.targeter.activate(target)
+        started = time.monotonic()
+
+        def check():
+            if not future.done() and time.monotonic() - started < 1.5:
+                QTimer.singleShot(15, check)
+                return
+            try:
+                moved = future.result(timeout=0) or ""
+            except Exception:  # noqa: BLE001 - includes timing out; paste where focus is
+                moved = ""
+            self._paste(text, moved)
+
+        check()
+
+    def _paste(self, text: str, moved: str) -> None:
+        log.debug("paste into %s (focus moved: %s)", inject.foreground_app(), moved or "no")
+        inject.paste(text, self.settings.restore_clipboard, caret_to_end=moved == "field")
 
     def _fail(self, message: str) -> None:
         if self.settings.sounds:

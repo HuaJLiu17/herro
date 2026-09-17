@@ -23,6 +23,24 @@ hotkey (pynput) → mic (sounddevice, 16 kHz) → Parakeet v3 (onnx-asr + ONNX R
 Pressing another key while the shortcut is held (e.g. Right Ctrl+C) is treated as a normal shortcut and
 does not dictate.
 
+### Where the text goes
+
+Herro looks at where your mouse pointer is when you start talking:
+
+1. **Already typing?** If the app you're using on the pointer's screen has a text field focused, the text goes there.
+2. **Otherwise**, Herro takes the window under the pointer (or, over the desktop or taskbar, the top
+   window on that screen), finds its text fields with Windows UI Automation, and picks the one closest to
+   the pointer (the innermost one if the pointer is inside several). Herro focuses it, moves the caret to
+   the end so nothing gets replaced, and pastes.
+3. **Clicked somewhere else while talking?** The text field you clicked into wins.
+4. **No text fields visible** (terminals, games, remote desktops): Herro brings that window forward and
+   pastes, and the app puts the text wherever its own caret is.
+
+On multi-monitor setups this means the screen your pointer is on decides where dictation goes.
+Turn it off in Settings (“If I'm not typing in a text field, use the one nearest my mouse pointer”)
+to always paste into whatever has keyboard focus. Windows doesn't let Herro look inside apps running as
+administrator; for those Herro pastes into the current focus.
+
 ### Custom shortcut
 
 Settings → **Dictation shortcut** → **Change**, then press any key, combination or mouse side button and let go
@@ -98,4 +116,7 @@ are restored after pasting.
 - `HERRO_FAKE_AUDIO=path.wav` replays a file instead of the microphone; `HERRO_DEBUG=1` enables debug logging.
 - `tools/stall_check.py in-process|helper` measures how long Windows holds a keystroke while the app is busy;
   `tools/host_check.py` exercises the helper with F24. Both are safe to run any time.
+- `tools/target_check.py` exercises text-field targeting against a test window (briefly takes focus;
+  keys are only sent while its window is in front); `tools/uia_probe.py` lists the text fields Windows
+  exposes in your open windows (read-only).
 - `pytest tests` runs the cleanup, audio-splitting and hotkey tests.

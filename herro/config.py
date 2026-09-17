@@ -29,6 +29,7 @@ class Settings:
     trailing_space: bool = True
     sounds: bool = True
     restore_clipboard: bool = True
+    smart_target: bool = True  # paste into the field nearest the pointer if you're not typing in one
     launch_at_login: bool = False
 
     @classmethod
@@ -61,6 +62,7 @@ def setup_logging() -> None:
     root = logging.getLogger()
     root.setLevel(logging.DEBUG if os.environ.get("HERRO_DEBUG") else logging.INFO)
     root.addHandler(handler)
+    logging.getLogger("comtypes").setLevel(logging.WARNING)
     # pythonw has no console; libraries that print progress bars need somewhere to write.
     if sys.stdout is None or sys.stderr is None:
         stream = open(APP_DIR / "console.log", "a", encoding="utf-8", buffering=1)  # noqa: SIM115
