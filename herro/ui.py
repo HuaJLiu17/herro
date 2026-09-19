@@ -16,6 +16,7 @@ from . import audio
 from .cleanup import clean
 from .config import APP_DIR, DEVICES
 from .hotkey import Hotkey, key_name
+from .store import TYPING_WPM
 from .theme import icon_pixmap
 
 if TYPE_CHECKING:
@@ -114,7 +115,7 @@ class HomePage(QWidget):
             stats.addWidget(c, 0, col)
             self.stat_labels[key] = value
         lay.addLayout(stats)
-        lay.addWidget(label("*compared with typing at 40 words per minute", "Meta"))
+        lay.addWidget(label(f"*compared with typing at {TYPING_WPM} words per minute", "Meta"))
 
         head = QHBoxLayout()
         head.addWidget(label("History", "H2"))

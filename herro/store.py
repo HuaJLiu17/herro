@@ -7,6 +7,8 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+TYPING_WPM = 80  # typing speed the "minutes saved" stat compares dictation against
+
 SEED_DICTIONARY = [
     ("Herro", "harrow, herrow, hurrel, hurrell, hero app"),
     ("Claude Code", "cloud code, claw code, clawed code, clod code"),
@@ -97,8 +99,8 @@ class Store:
             "sessions": len(rows),
             "words": words,
             "wpm": round(words / (seconds / 60)) if seconds > 5 else 0,
-            # Minutes saved compared with typing the same words at 40 wpm.
-            "saved_min": max(0, round(words / 40 - seconds / 60)),
+            # Minutes saved compared with typing the same words at TYPING_WPM.
+            "saved_min": max(0, round(words / TYPING_WPM - seconds / 60)),
         }
 
     # dictionary ----------------------------------------------------------

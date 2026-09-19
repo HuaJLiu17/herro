@@ -22,3 +22,10 @@ def test_store_wal_and_index(tmp_path: Path):
     assert items[0].raw == "raw audio"
     assert items[0].text == "cleaned text"
     assert items[0].app == "notepad"
+
+
+def test_minutes_saved_uses_80_wpm(tmp_path: Path):
+    store = Store(tmp_path / "t.db")
+    # 800 words spoken in 5 minutes: typing them at 80 wpm takes 10 minutes, so 5 minutes saved.
+    store.add_history("x", " ".join(["word"] * 800), 300, 0.2, "app")
+    assert store.stats()["saved_min"] == 5
