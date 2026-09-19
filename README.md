@@ -126,6 +126,13 @@ helper saw that key released, the helper releases it and logs it to `%APPDATA%\H
 If a modifier ever does get stuck (every key opens something), press and release both Windows keys,
 both Ctrl keys and both Alt keys once.
 
+## Icon
+
+The logo is drawn in code (`herro/theme.py`), so the app icon, tray icon and window mark always match the
+accent color. `install.ps1` writes `herro.ico` and copies it to `icons/herro-<hash>.ico`, and the shortcuts
+point at that copy: Windows caches shortcut icons by path, so a recolored icon needs a new file name to
+appear without clearing the icon cache.
+
 ## Crashes
 
 Herro records where it dies: a native crash writes every thread's stack to `%APPDATA%\Herro\crash.log`,

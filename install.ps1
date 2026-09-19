@@ -12,7 +12,8 @@ if (-not (Test-Path ".venv")) {
 Write-Host "Downloading Parakeet TDT 0.6B v3 (ONNX) from Hugging Face..."
 & .\.venv\Scripts\python.exe -c "import onnx_asr; onnx_asr.load_model('nemo-parakeet-tdt-0.6b-v3'); onnx_asr.load_model('nemo-parakeet-tdt-0.6b-v3', quantization='int8')"
 
-# Icon for the shortcut
+# Icon for the shortcut. Windows caches shortcut icons by file path, so the copy the shortcuts
+# point at is named after the icon's contents: a recolored icon gets a new name and shows up at once.
 & .\.venv\Scripts\python.exe -c @"
 import sys; sys.path.insert(0, '.')
 from PySide6.QtGui import QGuiApplication
@@ -20,13 +21,19 @@ app = QGuiApplication([])
 from herro.theme import write_ico
 write_ico('herro.ico')
 "@
+$iconHash = (Get-FileHash (Join-Path $root 'herro.ico') -Algorithm MD5).Hash.Substring(0, 8).ToLower()
+$iconDir = Join-Path $root 'icons'
+New-Item -ItemType Directory -Force $iconDir | Out-Null
+$iconPath = Join-Path $iconDir "herro-$iconHash.ico"
+Copy-Item (Join-Path $root 'herro.ico') $iconPath -Force
+Get-ChildItem $iconDir -Filter 'herro-*.ico' | Where-Object { $_.FullName -ne $iconPath } | Remove-Item -Force
 
 $shell = New-Object -ComObject WScript.Shell
 $lnk = $shell.CreateShortcut("$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Herro.lnk")
 $lnk.TargetPath = Join-Path $root ".venv\Scripts\pythonw.exe"
 $lnk.Arguments = "`"$(Join-Path $root 'Herro.pyw')`""
 $lnk.WorkingDirectory = $root
-$lnk.IconLocation = Join-Path $root "herro.ico"
+$lnk.IconLocation = "$iconPath,0"
 $lnk.Description = "Herro - local push-to-talk dictation"
 $lnk.Save()
 
