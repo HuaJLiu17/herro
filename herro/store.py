@@ -15,6 +15,9 @@ SEED_DICTIONARY = [
     ("Claude", "clawed, claud"),
     ("Parakeet", "parakeets"),
     ("Wispr Flow", "whisper flow, whisperflow"),
+    ("Jev", "jeff, jove, jeve, juev, jeuv, jeuve, jueve"),
+    ("TypeSafe", "Type Safe"),
+    ("Lewis", "louis, luis, louie"),
 ]
 
 

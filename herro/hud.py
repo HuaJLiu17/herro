@@ -13,7 +13,7 @@ from PySide6.QtWidgets import QWidget
 BARS = 22
 PILL_H = 40
 BG = QColor(24, 22, 20, 235)
-ACCENT = QColor("#FF6A40")
+ACCENT = QColor("#FFB200")  # Chinese Yellow
 SOFT = QColor(255, 248, 243)
 
 

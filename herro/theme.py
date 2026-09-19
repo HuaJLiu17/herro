@@ -10,13 +10,13 @@ from .config import APP_DIR
 
 LIGHT = {
     "bg": "#F5F1EA", "side": "#EDE7DD", "surface": "#FFFDF9", "ink": "#1D1B18", "muted": "#716B61",
-    "line": "#E2DBCF", "accent": "#E2522B", "accent_ink": "#FFF8F3", "accent_soft": "#FBE2D8",
-    "hover": "#E6DFD3", "danger": "#B3261E",
+    "line": "#E2DBCF", "accent": "#FFB200", "accent_ink": "#241A02", "accent_soft": "#FFEFC7",
+    "accent_text": "#8A5A00", "hover": "#E6DFD3", "danger": "#B3261E",
 }
 DARK = {
     "bg": "#171614", "side": "#1E1D1A", "surface": "#23211E", "ink": "#F1ECE4", "muted": "#A29B90",
-    "line": "#37332E", "accent": "#FF6A40", "accent_ink": "#1B0F0A", "accent_soft": "#3B241B",
-    "hover": "#2C2A26", "danger": "#F2B8B5",
+    "line": "#37332E", "accent": "#FFB200", "accent_ink": "#241A02", "accent_soft": "#3B2E10",
+    "accent_text": "#FFC94D", "hover": "#2C2A26", "danger": "#F2B8B5",
 }
 
 
@@ -25,7 +25,7 @@ def palette() -> dict:
     return DARK if hints.colorScheme() == Qt.ColorScheme.Dark else LIGHT
 
 
-def icon_pixmap(size: int, accent: str = LIGHT["accent"]) -> QPixmap:
+def icon_pixmap(size: int, accent: str = LIGHT["accent"], mark: str = LIGHT["accent_ink"]) -> QPixmap:
     pm = QPixmap(size, size)
     pm.fill(Qt.GlobalColor.transparent)
     p = QPainter(pm)
@@ -33,7 +33,7 @@ def icon_pixmap(size: int, accent: str = LIGHT["accent"]) -> QPixmap:
     p.setPen(Qt.PenStyle.NoPen)
     p.setBrush(QColor(accent))
     p.drawRoundedRect(QRectF(0, 0, size, size), size * 0.26, size * 0.26)
-    p.setBrush(QColor("#FFF8F3"))
+    p.setBrush(QColor(mark))
     heights = [0.26, 0.54, 0.38]
     w, gap = size * 0.13, size * 0.085
     x0 = (size - (3 * w + 2 * gap)) / 2
@@ -90,7 +90,8 @@ def _glyphs(c: dict) -> dict:
     }
     paths = {}
     for name, svg in shapes.items():
-        path = APP_DIR / f"{name}-{c['muted'][1:]}.svg"
+        # The colors are part of the name so a palette change never reuses a stale file.
+        path = APP_DIR / f"{name}-{c['muted'][1:]}-{c['accent_ink'][1:]}.svg"
         if not path.exists():
             path.write_text(svg, encoding="utf-8")
         paths[name] = path.as_posix()
@@ -118,7 +119,7 @@ def stylesheet(c: dict) -> str:
     #StatLabel {{ color: {c['muted']}; font-size: 9pt; }}
     #Kbd {{ background: {c['surface']}; border: 1px solid {c['line']}; border-bottom-width: 2px;
             border-radius: 5px; padding: 1px 6px; font-weight: 600; }}
-    #Chip {{ background: {c['accent_soft']}; color: {c['accent']}; border-radius: 8px; padding: 1px 7px;
+    #Chip {{ background: {c['accent_soft']}; color: {c['accent_text']}; border-radius: 8px; padding: 1px 7px;
              font-size: 8pt; font-weight: 600; }}
     #Meta {{ color: {c['muted']}; font-size: 9pt; }}
     #Body {{ font-size: 10.5pt; }}
@@ -130,7 +131,8 @@ def stylesheet(c: dict) -> str:
     QPushButton#Ghost:hover {{ color: {c['ink']}; background: {c['hover']}; }}
     QPushButton#Danger {{ color: {c['danger']}; }}
     QLineEdit, QComboBox {{ background: {c['surface']}; border: 1px solid {c['line']}; border-radius: 8px;
-                           padding: 6px 9px; selection-background-color: {c['accent']}; }}
+                           padding: 6px 9px; selection-background-color: {c['accent']};
+                           selection-color: {c['accent_ink']}; }}
     QLineEdit:focus, QComboBox:focus {{ border: 1px solid {c['accent']}; }}
     QComboBox::drop-down {{ border: none; width: 28px; }}
     QComboBox::down-arrow {{ image: url({g['chevron']}); width: 12px; height: 12px; }}
