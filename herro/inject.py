@@ -44,6 +44,8 @@ def foreground_app() -> str:
 def _copy(md: QMimeData | None) -> QMimeData | None:
     if md is None:
         return None
+    if md.hasFormat(_EXCLUDE):
+        return None  # our own last dictation, not something the user copied
     clone = QMimeData()
     for fmt in md.formats():
         try:

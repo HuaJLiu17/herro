@@ -30,24 +30,30 @@ def remove_fillers(text: str) -> str:
 _TOKEN = re.compile(r"\S+")
 _STRIP = "\"'“”‘’(),.!?;:…-"
 MAX_LOOP_PHRASE = 4  # longest repeated phrase we collapse
-MIN_LOOP_REPEATS = 3  # "yeah, yeah" is speech; three or more in a row is the model looping
+MIN_LOOP_REPEATS = 3  # "yeah, yeah" is speech; three or more in a row can be the model looping
+MAX_HUMAN_WPS = 4.5  # words per second of measured speech; above this nobody actually said them
 
 
-def collapse_repeats(text: str) -> str:
-    """Collapse a word or short phrase repeated three or more times in a row.
+def collapse_repeats(text: str, speech: float | None = None) -> str:
+    """Collapse a word or short phrase the model looped on.
 
-    Parakeet sometimes loops on short or noisy clips ("Jeff, Jeff, Jeff, Jeff."), which looks
-    like Herro typed four words for one spoken word. Two repeats are left alone.
+    Parakeet sometimes loops on short or noisy clips ("Jeff, Jeff, Jeff, Jeff."), which looks like
+    Herro typed four words for one spoken word. Real speech repeats too ("no, no, no, that's
+    wrong"), so this only fires when the transcript holds more words than the measured speech time
+    could carry. Without a measurement nothing is collapsed.
     """
     tokens = _TOKEN.findall(text)
     if len(tokens) < MIN_LOOP_REPEATS:
+        return text
+    if not speech or len(tokens) / speech <= MAX_HUMAN_WPS:
         return text
     keys = [t.strip(_STRIP).lower() for t in tokens]
     for size in range(MAX_LOOP_PHRASE, 0, -1):
         i = 0
         while i + size * MIN_LOOP_REPEATS <= len(tokens):
             phrase = keys[i:i + size]
-            if not all(phrase):
+            # Never touch digit runs: "7, 7, 7, 2" is a code, not a loop.
+            if not all(phrase) or any(any(ch.isdigit() for ch in w) for w in phrase):
                 i += 1
                 continue
             repeats = 1
@@ -78,7 +84,8 @@ def build_corrector(entries: Iterable[DictEntry]):
     mapping: dict[str, str] = {}
     for entry in entries:
         for form in (*entry.sounds_like, entry.word):
-            mapping.setdefault(form.lower(), entry.word)
+            # Keys are normalized the way lookups are, so a hyphenated alias can actually match.
+            mapping.setdefault(re.sub(r"[\s-]+", " ", form.lower()).strip(), entry.word)
     if not mapping:
         return lambda text: text
     forms = sorted(mapping, key=len, reverse=True)
@@ -106,9 +113,11 @@ def tidy(text: str) -> str:
     return text
 
 
-def clean(text: str, entries: Iterable[DictEntry], fillers: bool = True) -> str:
+def clean(text: str, entries: Iterable[DictEntry], fillers: bool = True,
+          speech: float | None = None) -> str:
+    """speech: measured seconds of actual speech, used to tell a model loop from real repetition."""
     if fillers:
         text = remove_fillers(text)
-    text = collapse_repeats(text)
+    text = collapse_repeats(text, speech)
     text = build_corrector(entries)(text)
     return tidy(text)

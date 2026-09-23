@@ -49,24 +49,34 @@ def test_split_long():
 
 def test_collapse_model_loops():
     from herro.cleanup import collapse_repeats
-    # Parakeet looping on a short clip: one spoken word came back four times.
-    assert collapse_repeats("Jeff, Jeff, Jeff, Jeff.") == "Jeff."
-    assert collapse_repeats("Hello, hello, hello.") == "Hello."
-    assert collapse_repeats("What is that? What is that? What is that?") == "What is that?"
-    # Speech that really repeats is left alone
-    assert collapse_repeats("Yeah, yeah.") == "Yeah, yeah."
-    assert collapse_repeats("Hello, hello.") == "Hello, hello."
-    assert collapse_repeats("I said go go go now.") == "I said go go go now."
-    assert collapse_repeats("Ta ta ta.") == "Ta ta ta."
-    assert collapse_repeats("That is that is what it is.") == "That is that is what it is."
-    # A loop in the middle of a sentence keeps the rest intact
-    assert collapse_repeats("The plan is, no, no, no, we ship it.") == "The plan is, no, we ship it."
-    assert collapse_repeats("") == ""
+    # A loop: four words out of 0.6 s of measured speech is physically impossible.
+    assert collapse_repeats("Jeff, Jeff, Jeff, Jeff.", speech=0.6) == "Jeff."
+    assert collapse_repeats("Hello, hello, hello.", speech=0.5) == "Hello."
+    assert collapse_repeats("What is that? What is that? What is that?", speech=1.0) == "What is that?"
+
+    # Real speech that repeats takes real time, so it is left alone.
+    assert collapse_repeats("No, no, no, that is wrong.", speech=2.0) == "No, no, no, that is wrong."
+    assert collapse_repeats("Okay, okay, okay, I will do it.", speech=2.2) == "Okay, okay, okay, I will do it."
+    assert collapse_repeats("Wait, wait, wait, listen.", speech=1.8) == "Wait, wait, wait, listen."
+    # Digits are never collapsed: a repeated digit is a code, not a loop.
+    assert collapse_repeats("My code is 7, 7, 7, 2.", speech=0.8) == "My code is 7, 7, 7, 2."
+    # Without a measurement, nothing is collapsed.
+    assert collapse_repeats("Jeff, Jeff, Jeff, Jeff.") == "Jeff, Jeff, Jeff, Jeff."
+    # Two repeats are normal speech at any speed
+    assert collapse_repeats("Yeah, yeah.", speech=0.4) == "Yeah, yeah."
+    assert collapse_repeats("I said go go go now.", speech=0.5) == "I said go go go now."
+    assert collapse_repeats("", speech=1.0) == ""
 
 
 def test_clean_collapses_then_applies_dictionary():
-    entry = D[0]  # Herro <- harrow
-    assert clean("Harrow, harrow, harrow.", [entry]) == "Herro."
+    assert clean("Harrow, harrow, harrow.", [D[0]], speech=0.6) == "Herro."
+    assert clean("Harrow, harrow, harrow.", [D[0]], speech=3.0) == "Herro, Herro, Herro."
+
+
+def test_hyphenated_aliases_match():
+    entry = DictEntry(7, "GPT-4", ["gpt four", "gpt-four"])
+    assert clean("I used gpt four today.", [entry]) == "I used GPT-4 today."
+    assert clean("I used gpt-four today.", [entry]) == "I used GPT-4 today."
 
 
 def test_punctuation_entries_do_not_pile_up():

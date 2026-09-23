@@ -427,9 +427,15 @@ class Targeter:
             pass
         time.sleep(0.05)
         if not self._has_focus(fld):
+            # The window may have moved, scrolled or closed since the search; a click at stale
+            # coordinates would land on whatever sits there now (Send, Delete, a link).
+            if root_window_at(*fld.center) != target.hwnd:
+                log.info("target moved since the search; not clicking")
+                return moved
             self._click(*fld.center)
             time.sleep(0.05)
-        return "field"
+        # Only claim the field when focus is confirmed; the caller sends Ctrl+End on "field".
+        return "field" if self._has_focus(fld) else moved
 
     @staticmethod
     def _click(x: int, y: int) -> None:

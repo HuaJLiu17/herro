@@ -32,6 +32,8 @@ log = logging.getLogger("herro")
 INSTANCE_KEY = "herro-single-instance"
 MIN_SECONDS = 0.3
 SILENCE_RMS = 0.004
+MIN_SPEECH_SECONDS = 0.25  # less actual speech than this is a slip of the key
+STALE_SECONDS = 30  # a clip still queued this long after recording is no longer wanted
 FEEDBACK_DELAY_MS = 120
 
 
@@ -242,13 +244,23 @@ class HerroApp(QObject):
             self.hud.message("Model still loading, one moment…", 2500)
         else:
             self.hud.working()
-        self._jobs.put((clip, sr, seconds, audio.speech_seconds(clip, sr), self._target_app, self._target))
+        self._jobs.put((clip, sr, seconds, time.monotonic(), self._target_app, self._target))
 
     def _worker(self) -> None:
         while True:
-            clip, sr, seconds, speech, app, target_future = self._jobs.get()
+            clip, sr, seconds, queued_at, app, target_future = self._jobs.get()
             t = time.perf_counter()
             try:
+                # Measured here so the per-frame scan stays off the UI thread.
+                speech = audio.speech_seconds(clip, sr)
+                if speech < MIN_SPEECH_SECONDS:
+                    log.info("%.1fs held but only %.2fs of speech: ignored", seconds, speech)
+                    self.sig_result.emit({"nothing": True})
+                    continue
+                if time.monotonic() - queued_at > STALE_SECONDS:
+                    log.warning("dropping a dictation queued %.0fs ago", time.monotonic() - queued_at)
+                    self.sig_result.emit({"stale": True})
+                    continue
                 raw = self.engine.transcribe(clip, sr)
                 latency = time.perf_counter() - t
                 target = None
@@ -268,18 +280,27 @@ class HerroApp(QObject):
             self.sig_result.emit(result)
 
     def on_result(self, result: dict) -> None:
+        if result.get("nothing"):
+            self.hud.message("Didn't catch that", 1400)
+            return
+        if result.get("stale"):
+            self._fail("Skipped a dictation that waited too long")
+            return
         if "error" in result:
             self._fail(f"Transcription failed: {result['error']}"[:80])
             return
         raw = result["raw"]
-        text = clean(raw, self.store.dictionary(), self.settings.remove_fillers)
+        text = clean(raw, self.store.dictionary(), self.settings.remove_fillers, result.get("speech"))
         log.info("%.1fs audio (%.1fs speech) → %.2fs: %r", result["seconds"], result.get("speech") or 0,
                  result["latency"], text)
         if not text:
             self.hud.message("Didn't catch that", 1400)
             return
-        self.store.add_history(raw, text, result["seconds"], result["latency"], result["app"],
-                               result.get("speech"))
+        try:
+            self.store.add_history(raw, text, result["seconds"], result["latency"], result["app"],
+                                   result.get("speech"))
+        except Exception:  # noqa: BLE001 - a storage problem must never cost you the dictation
+            log.exception("could not save this dictation to the history")
         self._paste_when_key_released(text, result["target"])
         if self.window.isVisible():
             self.window.refresh_current()
@@ -320,7 +341,11 @@ class HerroApp(QObject):
         if not self.settings.match_context:
             self._paste(fit(text, None, trailing))
             return
-        keep = {w for e in self.store.dictionary() for w in e.word.split()}
+        try:
+            keep = {e.word.split()[0] for e in self.store.dictionary() if e.word.split()}
+        except Exception:  # noqa: BLE001 - paste even if the dictionary can't be read
+            log.exception("could not read the dictionary")
+            keep = set()
         future = self.targeter.prepare(text, trailing, keep)
         started = time.monotonic()
 

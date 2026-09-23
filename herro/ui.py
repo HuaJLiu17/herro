@@ -285,6 +285,7 @@ class DictionaryPage(QWidget):
             h.addWidget(w)
             aliases = label(", ".join(e.sounds_like) or "—", "Muted", wrap=True)
             h.addWidget(aliases, 1)
+            aliases.setProperty("plain", aliases.text())
             for alias in e.sounds_like:
                 self._alias_labels.setdefault(alias.lower(), []).append((aliases, e.word))
 
@@ -312,7 +313,7 @@ class DictionaryPage(QWidget):
         for alias in risky:
             for widget, word in self._alias_labels.get(alias, []):
                 try:
-                    widget.setText(widget.text() + "  ⚠")
+                    widget.setText(str(widget.property("plain")) + "  ⚠")
                     widget.setToolTip(
                         f"“{alias}” is an ordinary word, so saying it in any sentence becomes “{word}”."
                     )

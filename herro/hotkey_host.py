@@ -222,6 +222,9 @@ class HotkeyClient:
             proc.stdin.close()
             proc.wait(timeout=2)
         except (OSError, subprocess.TimeoutExpired):
+            # In a venv, proc is the launcher; the real host with the keyboard hook is its child,
+            # so kill the whole tree rather than leaving a hook installed.
+            subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True, check=False)
             proc.kill()
 
     # --- process management -----------------------------------------------------
