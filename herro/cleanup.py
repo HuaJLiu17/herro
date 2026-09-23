@@ -96,6 +96,10 @@ def tidy(text: str) -> str:
     text = re.sub(r"\s+([,.!?;:])", r"\1", text)
     text = re.sub(r"([,;:])(?=[^\s\d])", r"\1 ", text)
     text = re.sub(r",{2,}", ",", text)
+    # A dictionary entry whose word is punctuation (e.g. "dot" -> ".") can land next to punctuation
+    # the model already produced: keep the first mark, drop the pile-up.
+    text = re.sub(r"([.!?])[ \t]*[.!?,;:]+", r"\1", text)
+    text = re.sub(r"[,;:][ \t]*([.!?])", r"\1", text)
     text = re.sub(r"^[,;:]\s*", "", text)
     # Capitalize the first letter of the text and of each sentence.
     text = re.sub(r"(^|[.!?]\s+)([a-z])", lambda m: m.group(1) + m.group(2).upper(), text)

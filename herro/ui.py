@@ -197,9 +197,13 @@ class HomePage(QWidget):
 
 
 class DictionaryPage(QWidget):
+    _risky = Signal(object)  # spell-check thread -> UI thread
+
     def __init__(self, app: "HerroApp"):
         super().__init__()
         self.app = app
+        self._alias_labels: dict[str, list] = {}
+        self._risky.connect(self._mark_risky)
         self.setObjectName("Page")
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
@@ -210,7 +214,9 @@ class DictionaryPage(QWidget):
         lay.addWidget(label("Dictionary", "H1"))
         lay.addWidget(label(
             "Teach Herro names and jargon. When the model hears one of the “sounds like” spellings, "
-            "Herro swaps in your word. Capitalization of the word itself is enforced too.", "Muted", wrap=True))
+            "Herro swaps in your word. Capitalization of the word itself is enforced too. A ⚠ marks a "
+            "spelling that is also an ordinary word, so it is replaced whenever you say it.",
+            "Muted", wrap=True))
 
         form = card()
         fl = QGridLayout(form)
@@ -268,6 +274,7 @@ class DictionaryPage(QWidget):
         entries = self.app.store.dictionary()
         self.count.setText(f"{len(entries)} words")
         clear_layout(self.list_layout)
+        self._alias_labels = {}
         for e in entries:
             c = card()
             h = QHBoxLayout(c)
@@ -276,7 +283,10 @@ class DictionaryPage(QWidget):
             w.setStyleSheet("font-weight: 600;")
             w.setMinimumWidth(160)
             h.addWidget(w)
-            h.addWidget(label(", ".join(e.sounds_like) or "—", "Muted", wrap=True), 1)
+            aliases = label(", ".join(e.sounds_like) or "—", "Muted", wrap=True)
+            h.addWidget(aliases, 1)
+            for alias in e.sounds_like:
+                self._alias_labels.setdefault(alias.lower(), []).append((aliases, e.word))
 
             def edit(_=False, e=e):
                 self.word.setText(e.word)
@@ -287,6 +297,27 @@ class DictionaryPage(QWidget):
             h.addWidget(button("Remove", "Ghost", lambda _=False, e=e: (self.app.store.delete_word(e.id), self.refresh())))
             self.list_layout.addWidget(c)
         self.run_test()
+        self._check_aliases({a for e in entries for a in e.sounds_like})
+
+    def _check_aliases(self, aliases: set) -> None:
+        """Flag 'sounds like' spellings that are ordinary words: they fire on normal speech too."""
+        if not aliases:
+            return
+        future = self.app.targeter.ordinary_words(tuple(aliases))
+        future.add_done_callback(
+            lambda f: None if f.exception() else self._risky.emit({a.lower() for a in (f.result() or ())})
+        )
+
+    def _mark_risky(self, risky: set) -> None:
+        for alias in risky:
+            for widget, word in self._alias_labels.get(alias, []):
+                try:
+                    widget.setText(widget.text() + "  ⚠")
+                    widget.setToolTip(
+                        f"“{alias}” is an ordinary word, so saying it in any sentence becomes “{word}”."
+                    )
+                except RuntimeError:  # the row was rebuilt while the check ran
+                    pass
 
 
 class KeyCaps(QWidget):

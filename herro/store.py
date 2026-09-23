@@ -13,7 +13,6 @@ SEED_DICTIONARY = [
     ("Herro", "harrow, herrow, hurrel, hurrell, hero app"),
     ("Claude Code", "cloud code, claw code, clawed code, clod code"),
     ("Claude", "clawed, claud"),
-    ("Parakeet", "parakeets"),
     ("Wispr Flow", "whisper flow, whisperflow"),
     ("Jev", "jeff, jove, jeve, juev, jeuv, jeuve, jueve"),
     ("TypeSafe", "Type Safe"),

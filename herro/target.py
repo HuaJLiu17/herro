@@ -220,6 +220,10 @@ class Targeter:
         """Fit text to what surrounds the caret in the focused field (see context.fit)."""
         return self._submit(self._prepare, text, trailing_space, keep)
 
+    def ordinary_words(self, words: tuple[str, ...]) -> Future:
+        """Which of these are ordinary words/phrases (so a dictionary alias would fire on normal speech)."""
+        return self._submit(self._ordinary_words, words)
+
     def activate(self, target: Target) -> Future:
         """Focus the target. Result: "field" if Herro focused the text field itself, "window" if it only
         brought the window forward (the app restores its own caret), or "" if nothing changed."""
@@ -365,6 +369,11 @@ class Targeter:
             ctx = None
         log.debug("context: %s", "found" if ctx else "none")
         return fit(text, ctx, trailing_space, self._is_word, keep)
+
+    def _ordinary_words(self, words: tuple[str, ...]) -> set[str]:
+        if self._is_word is None:
+            return set()
+        return {w for w in words if w and all(self._is_word(part.lower()) for part in w.split())}
 
     def _allow_foreground(self) -> None:
         # Windows lets the process that sent the last input change the foreground window.

@@ -67,3 +67,12 @@ def test_collapse_model_loops():
 def test_clean_collapses_then_applies_dictionary():
     entry = D[0]  # Herro <- harrow
     assert clean("Harrow, harrow, harrow.", [entry]) == "Herro."
+
+
+def test_punctuation_entries_do_not_pile_up():
+    # A dictionary entry that inserts punctuation by voice ("dot" -> ".")
+    dot = DictEntry(9, ".", ["dot", "ta"])
+    assert clean("Ta ta ta.", [dot]) == "."
+    assert clean("That is a lot, ta.", [dot]) == "That is a lot."
+    assert clean("Put a dot there.", [dot]) == "Put a. There."
+    assert clean("No dictionary here.", []) == "No dictionary here."
