@@ -27,6 +27,48 @@ def remove_fillers(text: str) -> str:
     return text
 
 
+_TOKEN = re.compile(r"\S+")
+_STRIP = "\"'“”‘’(),.!?;:…-"
+MAX_LOOP_PHRASE = 4  # longest repeated phrase we collapse
+MIN_LOOP_REPEATS = 3  # "yeah, yeah" is speech; three or more in a row is the model looping
+
+
+def collapse_repeats(text: str) -> str:
+    """Collapse a word or short phrase repeated three or more times in a row.
+
+    Parakeet sometimes loops on short or noisy clips ("Jeff, Jeff, Jeff, Jeff."), which looks
+    like Herro typed four words for one spoken word. Two repeats are left alone.
+    """
+    tokens = _TOKEN.findall(text)
+    if len(tokens) < MIN_LOOP_REPEATS:
+        return text
+    keys = [t.strip(_STRIP).lower() for t in tokens]
+    for size in range(MAX_LOOP_PHRASE, 0, -1):
+        i = 0
+        while i + size * MIN_LOOP_REPEATS <= len(tokens):
+            phrase = keys[i:i + size]
+            if not all(phrase):
+                i += 1
+                continue
+            repeats = 1
+            while keys[i + repeats * size:i + (repeats + 1) * size] == phrase:
+                repeats += 1
+            # The model's loops come out punctuated ("Jeff, Jeff, Jeff."); a chant the speaker
+            # actually said ("go go go") is left alone.
+            punctuated = all(
+                tokens[i + k * size + size - 1].rstrip()[-1:] in _STRIP for k in range(repeats - 1)
+            )
+            if repeats >= MIN_LOOP_REPEATS and punctuated:
+                last = tokens[i + repeats * size - 1]
+                tail = last[len(last.rstrip(_STRIP)):]  # punctuation that ended the run
+                kept = tokens[i:i + size]
+                kept[-1] = kept[-1].rstrip(_STRIP) + tail
+                tokens[i:i + repeats * size] = kept
+                keys[i:i + repeats * size] = phrase
+            i += size if repeats >= MIN_LOOP_REPEATS and punctuated else 1
+    return " ".join(tokens)
+
+
 def _alias_pattern(alias: str) -> str:
     return r"[\s-]+".join(re.escape(part) for part in alias.split())
 
@@ -63,5 +105,6 @@ def tidy(text: str) -> str:
 def clean(text: str, entries: Iterable[DictEntry], fillers: bool = True) -> str:
     if fillers:
         text = remove_fillers(text)
+    text = collapse_repeats(text)
     text = build_corrector(entries)(text)
     return tidy(text)

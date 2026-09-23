@@ -45,3 +45,25 @@ def test_split_long():
     assert sum(len(c) for c in chunks) == len(audio)
     assert all(len(c) <= 24 * sr for c in chunks)
     assert abs(len(chunks[0]) - 20.1 * sr) < 0.2 * sr
+
+
+def test_collapse_model_loops():
+    from herro.cleanup import collapse_repeats
+    # Parakeet looping on a short clip: one spoken word came back four times.
+    assert collapse_repeats("Jeff, Jeff, Jeff, Jeff.") == "Jeff."
+    assert collapse_repeats("Hello, hello, hello.") == "Hello."
+    assert collapse_repeats("What is that? What is that? What is that?") == "What is that?"
+    # Speech that really repeats is left alone
+    assert collapse_repeats("Yeah, yeah.") == "Yeah, yeah."
+    assert collapse_repeats("Hello, hello.") == "Hello, hello."
+    assert collapse_repeats("I said go go go now.") == "I said go go go now."
+    assert collapse_repeats("Ta ta ta.") == "Ta ta ta."
+    assert collapse_repeats("That is that is what it is.") == "That is that is what it is."
+    # A loop in the middle of a sentence keeps the rest intact
+    assert collapse_repeats("The plan is, no, no, no, we ship it.") == "The plan is, no, we ship it."
+    assert collapse_repeats("") == ""
+
+
+def test_clean_collapses_then_applies_dictionary():
+    entry = D[0]  # Herro <- harrow
+    assert clean("Harrow, harrow, harrow.", [entry]) == "Herro."

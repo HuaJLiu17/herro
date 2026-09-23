@@ -168,7 +168,8 @@ class HomePage(QWidget):
         top = QHBoxLayout()
         top.setSpacing(8)
         when = dt.datetime.fromtimestamp(item.created).strftime("%I:%M %p").lstrip("0")
-        meta = f"{when}  ·  {item.duration:.1f}s audio  ·  {item.latency:.2f}s to text"
+        spoken = f"{item.speech:.1f}s speech" if item.speech is not None else f"{item.duration:.1f}s audio"
+        meta = f"{when}  ·  {spoken}  ·  {item.latency:.2f}s to text"
         if item.app:
             meta += f"  ·  {item.app}"
         top.addWidget(label(meta, "Meta"))

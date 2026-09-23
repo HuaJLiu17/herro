@@ -242,11 +242,11 @@ class HerroApp(QObject):
             self.hud.message("Model still loading, one moment…", 2500)
         else:
             self.hud.working()
-        self._jobs.put((clip, sr, seconds, self._target_app, self._target))
+        self._jobs.put((clip, sr, seconds, audio.speech_seconds(clip, sr), self._target_app, self._target))
 
     def _worker(self) -> None:
         while True:
-            clip, sr, seconds, app, target_future = self._jobs.get()
+            clip, sr, seconds, speech, app, target_future = self._jobs.get()
             t = time.perf_counter()
             try:
                 raw = self.engine.transcribe(clip, sr)
@@ -260,7 +260,8 @@ class HerroApp(QObject):
                 if target is not None:
                     app = target.app or app
                     log.info("target: %s in %s", target.reason, app)
-                result = {"raw": raw, "latency": latency, "seconds": seconds, "app": app, "target": target}
+                result = {"raw": raw, "latency": latency, "seconds": seconds, "speech": speech,
+                          "app": app, "target": target}
             except Exception as exc:  # noqa: BLE001
                 log.exception("transcription failed")
                 result = {"error": str(exc)}
@@ -272,11 +273,13 @@ class HerroApp(QObject):
             return
         raw = result["raw"]
         text = clean(raw, self.store.dictionary(), self.settings.remove_fillers)
-        log.info("%.1fs audio → %.2fs: %r", result["seconds"], result["latency"], text)
+        log.info("%.1fs audio (%.1fs speech) → %.2fs: %r", result["seconds"], result.get("speech") or 0,
+                 result["latency"], text)
         if not text:
             self.hud.message("Didn't catch that", 1400)
             return
-        self.store.add_history(raw, text, result["seconds"], result["latency"], result["app"])
+        self.store.add_history(raw, text, result["seconds"], result["latency"], result["app"],
+                               result.get("speech"))
         self._paste_when_key_released(text, result["target"])
         if self.window.isVisible():
             self.window.refresh_current()

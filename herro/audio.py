@@ -47,6 +47,41 @@ def _resolve(name: str) -> int | None:
     return None
 
 
+SPEECH_FRAME_MS = 20
+SPEECH_BRIDGE_MS = 250  # pauses shorter than this are part of speech, not a break
+
+
+def speech_seconds(audio: np.ndarray, sr: int) -> float:
+    """Seconds of actual speech in a clip: silence while the key is held doesn't count.
+
+    Frames louder than the clip's own noise floor count as speech, and gaps shorter than
+    SPEECH_BRIDGE_MS are bridged so ordinary pauses between words still count.
+    """
+    frame = max(1, int(sr * SPEECH_FRAME_MS / 1000))
+    usable = len(audio) // frame * frame
+    if usable < frame:
+        return 0.0
+    rms = np.sqrt((audio[:usable].reshape(-1, frame) ** 2).mean(axis=1))
+    peak = float(rms.max())
+    if peak < 0.004:  # nothing but silence
+        return 0.0
+    # The noise floor is estimated from the clip, but capped relative to the loudest frame so a
+    # clip that is speech from end to end doesn't end up with a speech-level threshold.
+    noise = float(np.percentile(rms, 10))
+    voiced = rms > max(min(noise * 3, peak * 0.2), peak * 0.06, 0.003)
+
+    bridge = max(1, SPEECH_BRIDGE_MS // SPEECH_FRAME_MS)
+    gap = 0
+    for i, is_voice in enumerate(voiced):
+        if is_voice:
+            if 0 < gap <= bridge and i > gap:  # short gap between two voiced runs
+                voiced[i - gap:i] = True
+            gap = 0
+        else:
+            gap += 1
+    return float(voiced.sum()) * frame / sr
+
+
 class Recorder:
     def __init__(self):
         self._chunks: list[np.ndarray] = []

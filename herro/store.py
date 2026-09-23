@@ -30,6 +30,7 @@ class HistoryItem:
     duration: float
     latency: float
     app: str
+    speech: float | None = None  # seconds of actual speech (pauses excluded)
 
     @property
     def corrected(self) -> bool:
@@ -61,21 +62,25 @@ class Store:
                 CREATE INDEX IF NOT EXISTS idx_history_created ON history(created DESC);
                 """
             )
+            columns = {r[1] for r in self._db.execute("PRAGMA table_info(history)")}
+            if "speech" not in columns:
+                self._db.execute("ALTER TABLE history ADD COLUMN speech REAL")
             seeded = self._db.execute("SELECT 1 FROM meta WHERE key='seeded'").fetchone()
             if not seeded:
                 self._db.executemany("INSERT OR IGNORE INTO dictionary(word, sounds_like) VALUES(?,?)", SEED_DICTIONARY)
                 self._db.execute("INSERT INTO meta VALUES('seeded','1')")
 
     # history -------------------------------------------------------------
-    def add_history(self, raw: str, text: str, duration: float, latency: float, app: str) -> None:
+    def add_history(self, raw: str, text: str, duration: float, latency: float, app: str,
+                    speech: float | None = None) -> None:
         with self._lock, self._db:
             self._db.execute(
-                "INSERT INTO history(created, raw, text, duration, latency, app) VALUES(?,?,?,?,?,?)",
-                (time.time(), raw, text, duration, latency, app),
+                "INSERT INTO history(created, raw, text, duration, latency, app, speech) VALUES(?,?,?,?,?,?,?)",
+                (time.time(), raw, text, duration, latency, app, speech),
             )
 
     def history(self, query: str = "", limit: int = 300) -> list[HistoryItem]:
-        sql = "SELECT id, created, raw, text, duration, latency, app FROM history"
+        sql = "SELECT id, created, raw, text, duration, latency, app, speech FROM history"
         args: tuple = ()
         if query:
             sql += " WHERE text LIKE ? OR app LIKE ?"
@@ -95,9 +100,12 @@ class Store:
 
     def stats(self) -> dict:
         with self._lock:
-            rows = self._db.execute("SELECT text, duration FROM history").fetchall()
-        words = sum(len(t.split()) for t, _ in rows)
-        seconds = sum(d or 0 for _, d in rows)
+            rows = self._db.execute("SELECT text, duration, speech FROM history").fetchall()
+        words = sum(len(t.split()) for t, _, _ in rows)
+        # Speaking speed counts only time you were actually speaking; silence while the key is
+        # held doesn't count. Older dictations, recorded before speech time was measured, fall
+        # back to the full held duration.
+        seconds = sum((sp if sp is not None else d) or 0 for _, d, sp in rows)
         return {
             "sessions": len(rows),
             "words": words,
