@@ -6,6 +6,7 @@ import math
 import os
 import struct
 import threading
+import time
 import wave
 from pathlib import Path
 
@@ -16,6 +17,7 @@ from .config import APP_DIR
 
 log = logging.getLogger("herro.audio")
 MAX_SECONDS = 600
+PREROLL_SECONDS = 0.6  # audio kept from just before the key went down
 
 
 def _mme_index() -> int | None:
@@ -82,67 +84,151 @@ def speech_seconds(audio: np.ndarray, sr: int) -> float:
     return float(voiced.sum()) * frame / sr
 
 
+class PreRoll:
+    """The most recent second or so of audio, kept while the microphone is open.
+
+    Opening the microphone takes ~80 ms, and people often start talking a moment before the key
+    is down, so a dictation that starts with an already-open stream prepends this.
+    """
+
+    def __init__(self, seconds: float = PREROLL_SECONDS):
+        self.seconds = seconds
+        self._chunks: list[np.ndarray] = []
+        self._samples = 0
+
+    def add(self, chunk: np.ndarray, samplerate: int) -> None:
+        keep = int(self.seconds * samplerate)
+        self._chunks.append(chunk)
+        self._samples += len(chunk)
+        while self._chunks and self._samples - len(self._chunks[0]) >= keep:
+            self._samples -= len(self._chunks.pop(0))
+
+    def take(self, samplerate: int) -> np.ndarray:
+        keep = int(self.seconds * samplerate)
+        audio = np.concatenate(self._chunks) if self._chunks else np.zeros(0, np.float32)
+        self.clear()
+        return audio[-keep:] if len(audio) > keep else audio
+
+    def clear(self) -> None:
+        self._chunks, self._samples = [], 0
+
+
 class Recorder:
+    """Captures dictations, and can hold the microphone open between them.
+
+    While it is open but not recording, audio goes only into the pre-roll ring buffer, which is
+    overwritten continuously and never stored.
+    """
+
     def __init__(self):
         self._chunks: list[np.ndarray] = []
+        self._samples = 0
         self._stream: sd.InputStream | None = None
         self._lock = threading.Lock()
+        self._recording = False
+        self._preroll = PreRoll()
+        self._close_at = 0.0
+        self.warm_seconds = 0.0  # how long to keep the mic open after a dictation
         self.samplerate = 16_000
         self.level = 0.0
         self.peak = 0.0
         self._fake = os.environ.get("HERRO_FAKE_AUDIO")  # testing hook: replay a WAV instead of the mic
+        threading.Thread(target=self._close_when_idle, name="herro-mic-idle", daemon=True).start()
 
     @property
     def active(self) -> bool:
-        return self._stream is not None or bool(self._fake and self._chunks)
+        return self._recording
+
+    @property
+    def warm(self) -> bool:
+        """The microphone is open and holding pre-roll, ready for the next dictation."""
+        return self._stream is not None and not self._recording
 
     def start(self, device_name: str = "") -> None:
-        self.cancel()
-        self._chunks, self.level, self.peak = [], 0.0, 0.0
         if self._fake:
             with wave.open(self._fake) as w:
                 self.samplerate = w.getframerate()
                 data = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float32) / 32768
-            self._chunks = [data]
+            with self._lock:
+                self._chunks, self._samples, self._recording = [data], len(data), True
             self.level = self.peak = 0.1
+            return
+        self._open(device_name)
+        with self._lock:
+            # Whatever was captured just before the key went down starts the recording.
+            lead = self._preroll.take(self.samplerate)
+            self._chunks = [lead] if len(lead) else []
+            self._samples = len(lead)
+            self.level, self.peak = 0.0, 0.0
+            self._recording = True
+
+    def _open(self, device_name: str) -> None:
+        if self._stream is not None:
             return
         device = _resolve(device_name)
         last_error = None
         for rate in (16_000, None):
             try:
                 sr = rate or int(sd.query_devices(device, "input")["default_samplerate"])
-                stream = sd.InputStream(samplerate=sr, channels=1, dtype="float32", device=device, callback=self._callback)
+                stream = sd.InputStream(samplerate=sr, channels=1, dtype="float32", device=device,
+                                        callback=self._callback)
                 stream.start()
                 self._stream, self.samplerate = stream, sr
+                log.info("microphone open at %d Hz (%s)", sr, device_name or "Windows default")
                 return
             except Exception as exc:  # noqa: BLE001 - retry at the device's native rate
                 last_error = exc
         raise RuntimeError(f"Could not open microphone: {last_error}")
 
     def _callback(self, indata, frames, time_info, status) -> None:
+        if status:
+            log.warning("microphone reported %s", status)
         mono = indata[:, 0].copy()
         with self._lock:
-            if sum(len(c) for c in self._chunks) < MAX_SECONDS * self.samplerate:
-                self._chunks.append(mono)
+            if self._recording:
+                if self._samples < MAX_SECONDS * self.samplerate:
+                    self._chunks.append(mono)
+                    self._samples += len(mono)
+            else:
+                self._preroll.add(mono, self.samplerate)
         rms = float(np.sqrt(np.mean(mono * mono))) if len(mono) else 0.0
         self.level = rms
-        self.peak = max(self.peak, rms)
+        if self._recording:
+            self.peak = max(self.peak, rms)
 
     def stop(self) -> tuple[np.ndarray, int]:
-        if self._stream is not None:
-            try:
-                self._stream.stop()
-                self._stream.close()
-            finally:
-                self._stream = None
         with self._lock:
             audio = np.concatenate(self._chunks) if self._chunks else np.zeros(0, np.float32)
-            self._chunks = []
+            self._chunks, self._samples, self._recording = [], 0, False
+            self._preroll.clear()
         self.level = 0.0
+        self._close_at = time.monotonic() + self.warm_seconds
+        if self.warm_seconds <= 0:
+            self.close()
         return audio, self.samplerate
 
     def cancel(self) -> None:
         self.stop()
+
+    def close(self) -> None:
+        """Release the microphone now (Windows stops showing it as in use)."""
+        with self._lock:
+            stream, self._stream = self._stream, None
+            self._recording = False
+            self._chunks, self._samples = [], 0
+            self._preroll.clear()
+        if stream is not None:
+            try:
+                stream.stop()
+                stream.close()
+            except Exception:  # noqa: BLE001 - the device may already be gone
+                log.exception("could not close the microphone")
+
+    def _close_when_idle(self) -> None:
+        while True:
+            time.sleep(0.5)
+            if self._stream is not None and not self._recording and time.monotonic() > self._close_at:
+                self.close()
 
 
 # --- sound cues -----------------------------------------------------------

@@ -482,6 +482,8 @@ class SettingsPage(QWidget):
         for key, text in [
             ("remove_fillers", "Remove filler words (um, uh)"),
             ("trailing_space", "Add a space after each dictation"),
+            ("keep_mic_warm", "Keep the microphone ready for a minute after each dictation "
+                               "(so the next one never clips the first word)"),
             ("smart_target", "If I'm not typing in a text field, use the one nearest my mouse pointer"),
             ("match_context", "Match capitals, punctuation and spacing to the text around the cursor"),
             ("mute_audio", "Mute music and other audio while I dictate"),

@@ -113,6 +113,19 @@ so Herro runs the ONNX export (`istupakov/parakeet-tdt-0.6b-v3-onnx`) through ON
 If DirectML fails to load, Herro falls back to CPU automatically. Recordings longer than 24 s are split at the
 quietest moment and transcribed in pieces. Parakeet v3 handles 25 European languages and punctuates on its own.
 
+## The first word
+
+Opening the microphone takes 50–100 ms, so a dictation that opens the mic at the key press loses
+whatever you said in that window — the clipped first word. Herro keeps the microphone open for a
+minute after each dictation and holds the last 0.6 s of audio in memory (`PreRoll` in `herro/audio.py`),
+so the next dictation starts instantly and begins with the moment *before* the key went down.
+Measured on this PC: cold start 54 ms and 0.47 s captured for a 0.5 s hold; warm start 0 ms and 1.09 s.
+
+While the mic is open but no dictation is running, audio goes only into that rolling buffer: it is
+overwritten continuously, never written to disk and never transcribed. Windows shows the microphone
+as in use for that minute. Turn it off in Settings ("Keep the microphone ready for a minute after each
+dictation") to release the mic the moment a dictation ends, at the cost of the first-word gap.
+
 ## Keyboard safety
 
 Windows makes every keystroke wait for each global keyboard hook. Herro's hooks run in a small

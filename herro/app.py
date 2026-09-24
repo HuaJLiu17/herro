@@ -34,6 +34,7 @@ MIN_SECONDS = 0.3
 SILENCE_RMS = 0.004
 MIN_SPEECH_SECONDS = 0.25  # less actual speech than this is a slip of the key
 STALE_SECONDS = 30  # a clip still queued this long after recording is no longer wanted
+MIC_WARM_SECONDS = 60  # keep the mic open this long after a dictation, ready for the next one
 FEEDBACK_DELAY_MS = 120
 
 
@@ -54,6 +55,7 @@ class HerroApp(QObject):
         self.engine = Engine()
         self.engine_status = "Loading speech model…"
         self.recorder = audio.Recorder()
+        self.recorder.warm_seconds = MIC_WARM_SECONDS if self.settings.keep_mic_warm else 0
         self.hud = Hud(lambda: self.recorder.level)
         self.targeter = Targeter()
         self.muter = AudioMuter()
@@ -162,6 +164,12 @@ class HerroApp(QObject):
             self._update_tray_tip()
         if self.settings.device != old.device:
             self.load_engine()
+        if self.settings.keep_mic_warm != old.keep_mic_warm:
+            self.recorder.warm_seconds = MIC_WARM_SECONDS if self.settings.keep_mic_warm else 0
+            if not self.settings.keep_mic_warm:
+                self.recorder.close()
+        if self.settings.microphone != old.microphone:
+            self.recorder.close()  # reopen on the new device at the next dictation
         if self.settings.launch_at_login != old.launch_at_login:
             try:
                 set_launch_at_login(self.settings.launch_at_login)
@@ -170,6 +178,7 @@ class HerroApp(QObject):
 
     def quit(self) -> None:
         self.quitting = True
+        self.recorder.close()
         self.muter.restore_now()
         self.hotkey.stop()
         self.recorder.cancel()

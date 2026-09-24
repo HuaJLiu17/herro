@@ -29,6 +29,7 @@ class Settings:
     trailing_space: bool = True
     sounds: bool = True
     restore_clipboard: bool = True
+    keep_mic_warm: bool = True  # hold the mic open for a minute after a dictation (no clipped first word)
     mute_audio: bool = True  # mute other apps while dictating
     match_context: bool = True  # fit capitals/punctuation/spacing to the surrounding text
     smart_target: bool = True  # paste into the field nearest the pointer if you're not typing in one
