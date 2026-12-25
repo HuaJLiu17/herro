@@ -255,6 +255,10 @@ fn stop_failed_spawn(child: &mut Child, error: String) -> String {
 pub struct Job {
     #[cfg(windows)]
     handle: OwnedHandle,
+    /// macOS has no job objects. Herro's only child there is its own shortcut
+    /// helper, which exits by itself when the pipe to the app closes.
+    #[cfg(target_os = "macos")]
+    children: std::sync::Mutex<Vec<u32>>,
 }
 
 /// Cumulative native counters, including processes that have already exited.
@@ -291,7 +295,11 @@ impl Job {
             .map_err(|error| format!("configure child process job: {error}"))?;
             Ok(Self { handle })
         }
-        #[cfg(not(windows))]
+        #[cfg(target_os = "macos")]
+        return Ok(Self {
+            children: Default::default(),
+        });
+        #[cfg(not(any(windows, target_os = "macos")))]
         Err("Herro process supervision requires Windows".to_owned())
     }
 
@@ -420,7 +428,15 @@ impl Job {
             unsafe { AssignProcessToJobObject(self.handle.0, HANDLE(child.as_raw_handle())) }
                 .map_err(|error| format!("assign child {} to process job: {error}", child.id()))
         }
-        #[cfg(not(windows))]
+        #[cfg(target_os = "macos")]
+        {
+            self.children
+                .lock()
+                .map_err(|error| error.to_string())?
+                .push(child.id());
+            Ok(())
+        }
+        #[cfg(not(any(windows, target_os = "macos")))]
         {
             let _ = child;
             Err("Herro process supervision requires Windows".to_owned())
@@ -445,7 +461,15 @@ impl Job {
             }
             Ok(child)
         }
-        #[cfg(not(windows))]
+        #[cfg(target_os = "macos")]
+        {
+            let child = command
+                .spawn()
+                .map_err(|error| format!("start child process: {error}"))?;
+            self.assign(&child)?;
+            Ok(child)
+        }
+        #[cfg(not(any(windows, target_os = "macos")))]
         {
             let _ = command;
             Err("Herro process supervision requires Windows".to_owned())
@@ -507,6 +531,11 @@ pub struct InstanceGuard {
     _mutex: OwnedHandle,
     #[cfg(windows)]
     show_event: OwnedHandle,
+    /// The lock ends with the process, so a crash never blocks the next start.
+    #[cfg(target_os = "macos")]
+    _lock: std::fs::File,
+    #[cfg(target_os = "macos")]
+    show_request: std::path::PathBuf,
 }
 
 impl InstanceGuard {
@@ -548,7 +577,33 @@ impl InstanceGuard {
                 show_event,
             }))
         }
-        #[cfg(not(windows))]
+        #[cfg(target_os = "macos")]
+        {
+            let _ = name;
+            std::fs::create_dir_all(profile)
+                .map_err(|error| format!("create profile {}: {error}", profile.display()))?;
+            let show_request = profile.join("show-request");
+            let lock = std::fs::File::create(profile.join("herro.lock"))
+                .map_err(|error| format!("open profile lock: {error}"))?;
+            match lock.try_lock() {
+                Ok(()) => {
+                    let _ = std::fs::remove_file(&show_request);
+                    Ok(Some(Self {
+                        _lock: lock,
+                        show_request,
+                    }))
+                }
+                Err(std::fs::TryLockError::WouldBlock) => {
+                    std::fs::write(&show_request, "")
+                        .map_err(|error| format!("signal existing Herro instance: {error}"))?;
+                    Ok(None)
+                }
+                Err(std::fs::TryLockError::Error(error)) => {
+                    Err(format!("lock profile {}: {error}", profile.display()))
+                }
+            }
+        }
+        #[cfg(not(any(windows, target_os = "macos")))]
         {
             let _ = name;
             Err("Herro instance ownership requires Windows".to_owned())
@@ -561,7 +616,9 @@ impl InstanceGuard {
             // SAFETY: The event remains owned by self and the wait is nonblocking.
             (unsafe { WaitForSingleObject(self.show_event.0, 0) }) == WAIT_OBJECT_0
         }
-        #[cfg(not(windows))]
+        #[cfg(target_os = "macos")]
+        return std::fs::remove_file(&self.show_request).is_ok();
+        #[cfg(not(any(windows, target_os = "macos")))]
         false
     }
 }
@@ -707,18 +764,96 @@ pub fn set_launch_at_login(
             ))
         }
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    {
+        let _ = project;
+        let home = std::env::var_os("HOME").ok_or("Cannot find the home folder")?;
+        let folder = Path::new(&home).join("Library/LaunchAgents");
+        write_launch_agent(&folder, executable, profile, enabled)
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
     {
         let _ = (executable, profile, project, enabled);
         Err("Herro launch-at-login requires Windows".to_owned())
     }
 }
 
+/// macOS starts everything listed in this folder when the user signs in.
+#[cfg(target_os = "macos")]
+fn write_launch_agent(
+    folder: &Path,
+    executable: &Path,
+    profile: &Path,
+    enabled: bool,
+) -> Result<(), String> {
+    let path = folder.join("com.huajliu.herro.plist");
+    if !enabled {
+        return match std::fs::remove_file(&path) {
+            Err(error) if error.kind() != std::io::ErrorKind::NotFound => {
+                Err(format!("turn off start at login: {error}"))
+            }
+            _ => Ok(()),
+        };
+    }
+    let text = |path: &Path| -> Result<String, String> {
+        Ok(path
+            .to_str()
+            .ok_or("startup path is not valid Unicode")?
+            .replace('&', "&amp;")
+            .replace('<', "&lt;")
+            .replace('>', "&gt;"))
+    };
+    let plist = format!(
+        r#"<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.huajliu.herro</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>{}</string>
+    <string>--profile</string>
+    <string>{}</string>
+    <string>--background</string>
+  </array>
+  <key>RunAtLoad</key><true/>
+</dict>
+</plist>
+"#,
+        text(executable)?,
+        text(profile)?
+    );
+    std::fs::create_dir_all(folder)
+        .and_then(|()| std::fs::write(&path, plist))
+        .map_err(|error| format!("turn on start at login: {error}"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::path::PathBuf;
-    use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+    #[cfg(windows)]
+    use std::time::Instant;
+    use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn start_at_login_file_is_valid_and_removable() {
+        let folder = unique_profile();
+        let profile = Path::new("/tmp/A & B <profile>");
+        write_launch_agent(&folder, Path::new("/Applications/Herro.app"), profile, true).unwrap();
+        let path = folder.join("com.huajliu.herro.plist");
+        let check = Command::new("plutil")
+            .arg("-lint")
+            .arg(&path)
+            .output()
+            .unwrap();
+        assert!(check.status.success());
+        write_launch_agent(&folder, Path::new("x"), profile, false).unwrap();
+        assert!(!path.exists());
+        write_launch_agent(&folder, Path::new("x"), profile, false).unwrap();
+        std::fs::remove_dir(&folder).unwrap();
+    }
 
     fn unique_profile() -> PathBuf {
         std::env::temp_dir().join(format!(
@@ -761,7 +896,7 @@ mod tests {
         );
     }
 
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     #[test]
     fn duplicate_owner_signals_show_and_drop_releases_gate() {
         let profile = unique_profile();
@@ -771,7 +906,13 @@ mod tests {
         assert!(first.take_show_request());
         assert!(!first.take_show_request());
         drop(first);
-        assert!(InstanceGuard::acquire(&profile).unwrap().is_some());
+        // Another test may be starting a program, which holds a copy of the
+        // lock until that program runs.
+        let freed = (0..100).any(|_| {
+            std::thread::sleep(std::time::Duration::from_millis(10));
+            InstanceGuard::acquire(&profile).unwrap().is_some()
+        });
+        assert!(freed);
     }
 
     #[cfg(windows)]

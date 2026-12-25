@@ -6,6 +6,7 @@ herro.ico
 diag/
 icons/*
 !icons/fonts/
+!icons/Herro.icns
 models/
 bark-local-benchmark.json
 target/

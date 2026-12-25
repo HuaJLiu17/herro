@@ -480,7 +480,7 @@ fn summarize(rows: &[&Value]) -> Result<Value, String> {
 
 fn parse_models(args: &Value) -> Result<Vec<String>, String> {
     let Some(value) = args.get("models") else {
-        return Ok(vec!["bark_pro".into()]);
+        return Ok(vec![crate::settings::SPEECH_MODELS[0].into()]);
     };
     let rows = value.as_array().ok_or("Accuracy models must be an array")?;
     if rows.is_empty() {
@@ -488,8 +488,8 @@ fn parse_models(args: &Value) -> Result<Vec<String>, String> {
     }
     rows.iter()
         .map(|value| match value.as_str() {
-            Some(model @ ("bark_pro" | "bark_pro_int8" | "whisper_turbo")) => Ok(model.to_owned()),
-            _ => Err("Accuracy supports Bark Pro and optional installed Whisper Turbo only".into()),
+            Some(model) if crate::settings::SPEECH_MODELS.contains(&model) => Ok(model.to_owned()),
+            _ => Err("Accuracy supports only the speech models Herro offers here".into()),
         })
         .collect()
 }
@@ -653,7 +653,10 @@ mod tests {
 
     #[test]
     fn model_selection_and_summary_match_existing_report_semantics() {
-        assert_eq!(parse_models(&json!({})).unwrap(), ["bark_pro"]);
+        assert_eq!(
+            parse_models(&json!({})).unwrap(),
+            [crate::settings::SPEECH_MODELS[0]]
+        );
         assert!(parse_models(&json!({"models":[]})).is_err());
         assert!(parse_models(&json!({"models":["parakeet"]})).is_err());
         let rows = [

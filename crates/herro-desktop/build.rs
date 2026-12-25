@@ -101,7 +101,64 @@ END
     println!("cargo:rustc-link-arg-bin=herro={}", resource.display());
 }
 
+/// Apple's speech model is a Swift-only API, so compile the one Swift file.
+fn build_speech_bridge() {
+    println!("cargo:rerun-if-changed=src/macos/speech.swift");
+    let run = |arguments: &[&str]| {
+        let output = Command::new("xcrun")
+            .args(arguments)
+            .output()
+            .expect("run xcrun; Xcode is required to build Herro on macOS");
+        assert!(
+            output.status.success(),
+            "xcrun {arguments:?} failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        String::from_utf8_lossy(&output.stdout).trim().to_owned()
+    };
+    let sdk = run(&["--sdk", "macosx", "--show-sdk-path"]);
+    let compiler = run(&["--sdk", "macosx", "-f", "swiftc"]);
+    let output = env::var("OUT_DIR").expect("Cargo supplies output directory");
+    let architecture = match env::var("CARGO_CFG_TARGET_ARCH").as_deref() {
+        Ok("aarch64") => "arm64",
+        _ => "x86_64",
+    };
+    let target = format!("{architecture}-apple-macosx26.0");
+    let library = format!("{output}/libherro_speech.a");
+    run(&[
+        "--sdk",
+        "macosx",
+        "swiftc",
+        "-emit-library",
+        "-static",
+        "-O",
+        "-parse-as-library",
+        "-swift-version",
+        "5",
+        "-module-name",
+        "HerroSpeech",
+        "-target",
+        &target,
+        "src/macos/speech.swift",
+        "-o",
+        &library,
+    ]);
+    let toolchain = PathBuf::from(compiler).join("../../lib/swift/macosx");
+    println!("cargo:rustc-link-search=native={output}");
+    println!("cargo:rustc-link-search=native={sdk}/usr/lib/swift");
+    println!("cargo:rustc-link-search=native={}", toolchain.display());
+    println!("cargo:rustc-link-lib=static=herro_speech");
+    for framework in ["Speech", "AVFAudio", "CoreMedia", "Foundation", "CoreAudio"] {
+        println!("cargo:rustc-link-lib=framework={framework}");
+    }
+    println!("cargo:rustc-link-arg=-Wl,-rpath,/usr/lib/swift");
+}
+
 fn main() {
+    if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
+        build_speech_bridge();
+        return;
+    }
     println!("cargo:rerun-if-changed=herro.manifest");
     println!("cargo:rerun-if-changed=../../herro.ico");
     for variable in ["RC", "PATH", "WindowsSdkDir", "ProgramFiles(x86)"] {

@@ -53,6 +53,9 @@ pub struct Work {
     start_window: u64,
     stop_window: u64,
     stop_context: Value,
+    /// Dictionary words, a hint for the Apple dictation model.
+    #[cfg(target_os = "macos")]
+    words: Vec<String>,
 }
 enum RecognitionJob {
     Load(u64, Value),
@@ -151,6 +154,8 @@ pub struct App {
     last_level: Instant,
     last_ui: Instant,
     ui_heartbeat_seen: bool,
+    #[cfg(target_os = "macos")]
+    last_tick: Instant,
     recording_feedback: Option<Instant>,
     feedback_shown: bool,
     locked: bool,
@@ -305,6 +310,8 @@ impl App {
             last_level: now,
             last_ui: now,
             ui_heartbeat_seen: false,
+            #[cfg(target_os = "macos")]
+            last_tick: now,
             recording_feedback: None,
             feedback_shown: false,
             locked: false,
@@ -388,10 +395,15 @@ impl App {
         );
     }
     fn start_hook(&mut self) -> Result<(), String> {
-        let exe = std::env::current_exe()
-            .map_err(|e| e.to_string())?
-            .with_file_name("herro-hook.exe");
+        let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+        // On a Mac the helper is this same program, so macOS sees one app and
+        // the user grants permission once.
+        #[cfg(target_os = "macos")]
         let mut command = Command::new(exe);
+        #[cfg(target_os = "macos")]
+        command.arg("--keys");
+        #[cfg(not(target_os = "macos"))]
+        let mut command = Command::new(exe.with_file_name("herro-hook.exe"));
         command.args([
             "--hotkey",
             string(&self.settings, "hotkey"),
@@ -922,6 +934,20 @@ impl App {
             start_window: capture.start_window,
             stop_window,
             stop_context,
+            #[cfg(target_os = "macos")]
+            words: self
+                .store
+                .dispatch("dictionary", &json!({}))
+                .ok()
+                .and_then(|entries| {
+                    let words = entries.as_array()?.iter();
+                    Some(
+                        words
+                            .map(|entry| string(entry, "word").to_owned())
+                            .collect(),
+                    )
+                })
+                .unwrap_or_default(),
         };
         self.recognizer
             .as_ref()
@@ -1583,6 +1609,7 @@ impl App {
                     let _ = child.wait();
                 }
                 self.schedule_hook_restart();
+                self.event("hook_lost", Value::Null);
                 self.error("Input helper stopped; dictation cancelled");
             }
             Event::Model(generation, result) => {
@@ -1628,6 +1655,13 @@ impl App {
             && let Some(pid) = self.hooks.as_ref().map(Child::id)
         {
             self.receive(Event::HookGone(pid));
+        }
+        // A macOS permission prompt can hold up this thread. The heartbeats then
+        // wait behind it, so that time says nothing about the interface.
+        #[cfg(target_os = "macos")]
+        if std::mem::replace(&mut self.last_tick, Instant::now()).elapsed() > Duration::from_secs(1)
+        {
+            self.last_ui = Instant::now();
         }
         if self.ui_heartbeat_seen
             && self.last_ui.elapsed() > Duration::from_secs(3)
@@ -1834,7 +1868,11 @@ fn recognition_worker(
                         client
                             .as_mut()
                             .ok_or_else(|| "Speech model is not loaded".into())
-                            .and_then(|c| c.transcribe(&work.audio, work.sr))
+                            .and_then(|c| {
+                                #[cfg(target_os = "macos")]
+                                c.set_vocabulary(&work.words);
+                                c.transcribe(&work.audio, work.sr)
+                            })
                     })
                 };
                 if result.is_err() {
@@ -2023,6 +2061,21 @@ mod tests {
         }
     }
 
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn a_permission_prompt_does_not_pause_dictation_but_a_frozen_interface_does() {
+        let mut fixture = ReadinessFixture::new(false);
+        let app = fixture.app_mut();
+        app.dispatch("app.heartbeat", &json!({})).unwrap();
+        let long_ago = Instant::now().checked_sub(Duration::from_secs(4)).unwrap();
+        (app.last_ui, app.last_tick) = (long_ago, long_ago);
+        app.tick();
+        assert!(!app.gate.paused(), "the core itself was held up");
+        app.last_ui = long_ago;
+        app.tick();
+        assert!(app.gate.paused(), "the interface stopped answering");
+    }
+
     #[test]
     fn correction_watch_arms_for_browser_spaces_and_scoped_field_text() {
         for scope in ["ChatGPT", "claude", "Antigravity", "chrome"] {
@@ -2063,6 +2116,7 @@ mod tests {
         assert!(app.offer.is_none());
     }
 
+    #[cfg(windows)]
     #[test]
     #[ignore = "requires the owned local Chrome correction fixture in foreground"]
     fn owned_browser_correction_reaches_countdown_through_native_reader() {

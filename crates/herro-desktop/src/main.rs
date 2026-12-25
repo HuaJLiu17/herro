@@ -61,7 +61,7 @@ fn run() -> Result<(), String> {
     }
     let profile = profile
         .or_else(|| std::env::var_os("HERRO_PROFILE").map(PathBuf::from))
-        .or_else(|| std::env::var_os("APPDATA").map(|p| PathBuf::from(p).join("Herro")))
+        .or_else(herro_desktop::default_profile)
         .ok_or("Cannot resolve the Herro profile; pass --profile")?;
     let project = project.unwrap_or_else(|| {
         PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -72,11 +72,11 @@ fn run() -> Result<(), String> {
             .to_path_buf()
     });
     let python = project.join(".venv").join("Scripts").join("python.exe");
-    if qualification && let Some(data) = std::env::var_os("APPDATA") {
-        let standard = PathBuf::from(data).join("Herro");
-        if InstanceGuard::name(&standard)? == InstanceGuard::name(&profile)? {
-            return Err("Qualification cannot use the production profile".into());
-        }
+    if qualification
+        && let Some(standard) = herro_desktop::default_profile()
+        && InstanceGuard::name(&standard)? == InstanceGuard::name(&profile)?
+    {
+        return Err("Qualification cannot use the production profile".into());
     }
     let instance = if rpc && !qualification {
         None
@@ -101,6 +101,11 @@ fn run() -> Result<(), String> {
     } else {
         Some(Arc::new(Job::new()?))
     };
+    // The Mac interface is native and runs in this process, without Python.
+    #[cfg(target_os = "macos")]
+    if !rpc {
+        return herro_desktop::windows::ui::run(profile, project, background, instance, job);
+    }
     let (tx, rx) = mpsc::sync_channel(256);
     let mut ui = None;
     let output: Output = if rpc {
@@ -185,6 +190,21 @@ fn run() -> Result<(), String> {
     Ok(())
 }
 fn main() {
+    #[cfg(target_os = "macos")]
+    if std::env::args().nth(1).as_deref() == Some("--keys") {
+        let arguments: Vec<String> = std::env::args().skip(2).collect();
+        if let Err(error) = herro_desktop::windows::keys::run(&arguments) {
+            eprintln!("Herro shortcut helper: {error}");
+            std::process::exit(1);
+        }
+        return;
+    }
+    #[cfg(target_os = "macos")]
+    if let (Some("--ui-check"), Some(folder)) =
+        (std::env::args().nth(1).as_deref(), std::env::args().nth(2))
+    {
+        return herro_desktop::windows::ui::check(&PathBuf::from(folder));
+    }
     if let Err(error) = run() {
         eprintln!("Herro: {error}");
         let args: Vec<String> = std::env::args().skip(1).collect();
@@ -193,7 +213,7 @@ fn main() {
             .find(|pair| pair[0] == "--profile")
             .map(|pair| PathBuf::from(&pair[1]))
             .or_else(|| std::env::var_os("HERRO_PROFILE").map(PathBuf::from))
-            .or_else(|| std::env::var_os("APPDATA").map(|p| PathBuf::from(p).join("Herro")));
+            .or_else(herro_desktop::default_profile);
         if !args.iter().any(|arg| arg == "--rpc")
             && let Some(profile) = profile
             && profile.is_dir()

@@ -6,11 +6,22 @@ use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
+#[cfg(not(target_os = "macos"))]
+pub const SPEECH_MODELS: &[&str] = &["bark_pro", "bark_pro_int8", "whisper_turbo"];
+#[cfg(target_os = "macos")]
+pub const SPEECH_MODELS: &[&str] = &["apple_speech", "apple_dictation"];
+/// Right Ctrl, or Right Option on a Mac, where many keyboards lack Right Ctrl.
+const DEFAULT_HOTKEY: &str = if cfg!(target_os = "macos") {
+    "165"
+} else {
+    "163"
+};
+
 static NEXT_TEMP: AtomicU64 = AtomicU64::new(0);
 
 pub fn defaults() -> Value {
     json!({
-        "hotkey":"163", "device":"gpu", "speech_model":"bark_pro", "speech_language":"auto",
+        "hotkey":DEFAULT_HOTKEY, "device":"gpu", "speech_model":SPEECH_MODELS[0], "speech_language":"auto",
         "ai_editing":false, "ai_context":true, "writing_style":"natural", "writing_instructions":"",
         "writing_sample":"", "app_styles":{}, "custom_transforms":{}, "command_hotkey":"",
         "ai_timeout":18, "auto_paste":true, "learn_corrections":true, "learning_countdown":10,
@@ -83,14 +94,12 @@ pub fn validate(value: Value) -> Result<Value, String> {
         .get("hotkey")
         .and_then(Value::as_str)
         .and_then(hotkey)
-        .unwrap_or_else(|| ("163".into(), vec![163]));
+        .or_else(|| hotkey(DEFAULT_HOTKEY))
+        .expect("the default shortcut is valid");
     object.insert("hotkey".into(), json!(normalized_hotkey.0));
     for (key, choices) in [
         ("device", &["gpu", "cpu"][..]),
-        (
-            "speech_model",
-            &["bark_pro", "bark_pro_int8", "whisper_turbo"][..],
-        ),
+        ("speech_model", SPEECH_MODELS),
         ("writing_style", &["natural", "verbatim"][..]),
     ] {
         if !object
@@ -272,7 +281,7 @@ pub fn update(profile: &Path, current: &Value, changes: &Value) -> Result<Value,
                     merged
                         .get("hotkey")
                         .and_then(Value::as_str)
-                        .unwrap_or("163"),
+                        .unwrap_or(DEFAULT_HOTKEY),
                 )
                 .ok_or("Invalid dictation shortcut")?;
                 if restore_keys == dictation_keys {
@@ -291,7 +300,7 @@ pub fn update(profile: &Path, current: &Value, changes: &Value) -> Result<Value,
                 merged
                     .get("hotkey")
                     .and_then(Value::as_str)
-                    .unwrap_or("163"),
+                    .unwrap_or(DEFAULT_HOTKEY),
             )
             .map(|(_, keys)| keys)
     {
@@ -400,7 +409,7 @@ mod tests {
     fn migration_clamps_values_and_keeps_disabled_restore() {
         let result=validate(json!({"hotkey":"right_ctrl","speech_model":"parakeet","speech_language":"bad-language","quick_shortcuts":{"restore":""},"learning_countdown":100,"writer_gpu_gb":true,"ai_timeout":1,"writing_style":"professional"})).unwrap();
         assert_eq!(result["hotkey"], "163");
-        assert_eq!(result["speech_model"], "bark_pro");
+        assert_eq!(result["speech_model"], SPEECH_MODELS[0]);
         assert_eq!(result["speech_language"], "auto");
         assert_eq!(result["learning_countdown"], 60);
         assert_eq!(result["writer_gpu_gb"], 10);
