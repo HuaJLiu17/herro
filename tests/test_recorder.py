@@ -56,3 +56,51 @@ def test_stop_without_warm_closes_the_microphone():
     rec.start()
     rec.stop()
     assert closed == ["stop", "close"] and rec._stream is None
+
+
+def test_preroll_initializes_peak():
+    rec = Recorder()
+    rec._fake = None
+    rec._stream = object()
+    rec.samplerate = SR
+    block = np.full((SR // 10, 1), 0.25, np.float32)
+    rec._callback(block, len(block), None, None)
+    rec.start()
+    assert abs(rec.peak - 0.25) < 1e-5
+    rec.stop()
+
+
+def test_reopens_dead_warm_stream_and_falls_back_to_default_device(monkeypatch):
+    import herro.audio as audio_mod
+
+    rec = Recorder()
+    rec._fake = None
+    closed = []
+    # A warm stream that died while idle (active == False)
+    rec._stream = type(
+        "DeadStream",
+        (),
+        {"active": False, "stop": lambda self: closed.append("stop"), "close": lambda self: closed.append("close")},
+    )()
+
+    opened_devices = []
+
+    class FakeInputStream:
+        def __init__(self, samplerate, channels, dtype, device, callback):
+            opened_devices.append((device, samplerate))
+            if device == 42:
+                raise RuntimeError("Unplugged USB mic")
+            self.active = True
+
+        def start(self):
+            pass
+
+    monkeypatch.setattr(audio_mod, "_resolve", lambda name: 42)
+    monkeypatch.setattr(audio_mod.sd, "query_devices", lambda dev=None, kind=None: {"default_samplerate": 48_000})
+    monkeypatch.setattr(audio_mod.sd, "InputStream", FakeInputStream)
+
+    rec._open("Unplugged Mic")
+    assert closed == ["stop", "close"]
+    assert opened_devices == [(42, 16_000), (42, 48_000), (None, 16_000)]
+    assert rec.samplerate == 16_000
+

@@ -17,8 +17,6 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from pynput import keyboard, mouse
-
 log = logging.getLogger("herro.hotkey")
 
 TAP_MAX = 0.3  # a press shorter than this is a tap, not a dictation
@@ -177,6 +175,9 @@ class HotkeyListener:
         on_cancel: Callable[[bool], None],
         on_lock: Callable[[], None],
     ):
+        # The Rust presentation process uses only Hotkey's names/formatting.
+        # Import the Python hook backend only when a legacy listener is built.
+        from pynput import keyboard
         self.on_start, self.on_stop, self.on_cancel, self.on_lock = on_start, on_stop, on_cancel, on_lock
         self.enabled = True
         self._down: set[int] = set()
@@ -222,6 +223,7 @@ class HotkeyListener:
         )
         with self._mouse_lock:
             if need and self._mouse is None:
+                from pynput import mouse
                 listener = None
 
                 def event_filter(msg, data):

@@ -159,25 +159,32 @@ class Recorder:
             lead = self._preroll.take(self.samplerate)
             self._chunks = [lead] if len(lead) else []
             self._samples = len(lead)
-            self.level, self.peak = 0.0, 0.0
+            lead_rms = float(np.sqrt(np.mean(lead * lead))) if len(lead) else 0.0
+            self.level, self.peak = lead_rms, lead_rms
             self._recording = True
 
     def _open(self, device_name: str) -> None:
         if self._stream is not None:
-            return
-        device = _resolve(device_name)
-        last_error = None
-        for rate in (16_000, None):
-            try:
-                sr = rate or int(sd.query_devices(device, "input")["default_samplerate"])
-                stream = sd.InputStream(samplerate=sr, channels=1, dtype="float32", device=device,
-                                        callback=self._callback)
-                stream.start()
-                self._stream, self.samplerate = stream, sr
-                log.info("microphone open at %d Hz (%s)", sr, device_name or "Windows default")
+            if getattr(self._stream, "active", True) and not getattr(self._stream, "stopped", False):
                 return
-            except Exception as exc:  # noqa: BLE001 - retry at the device's native rate
-                last_error = exc
+            log.warning("warm microphone stream is no longer active; reopening")
+            self.close()
+        device = _resolve(device_name)
+        candidates = [None] if device is None else [device, None]
+        last_error = None
+        for dev in candidates:
+            for rate in (16_000, None):
+                try:
+                    sr = rate or int(sd.query_devices(dev, "input")["default_samplerate"])
+                    stream = sd.InputStream(samplerate=sr, channels=1, dtype="float32", device=dev,
+                                            callback=self._callback)
+                    stream.start()
+                    self._stream, self.samplerate = stream, sr
+                    label = (device_name or "Windows default") if dev == device else "Windows default (fallback)"
+                    log.info("microphone open at %d Hz (%s)", sr, label)
+                    return
+                except Exception as exc:  # noqa: BLE001 - retry at the device's native rate or default input
+                    last_error = exc
         raise RuntimeError(f"Could not open microphone: {last_error}")
 
     def _callback(self, indata, frames, time_info, status) -> None:

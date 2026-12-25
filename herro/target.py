@@ -204,6 +204,7 @@ class Target:
     keep_focus: bool = False
     text_field: Field | None = None
     focus_id: tuple = ()  # runtime id of the element focused when dictation began
+    point: tuple[int, int] = (0, 0)
 
 
 class Targeter:
@@ -219,6 +220,33 @@ class Targeter:
     def prepare(self, text: str, trailing_space: bool, keep: set[str]) -> Future:
         """Fit text to what surrounds the caret in the focused field (see context.fit)."""
         return self._submit(self._prepare, text, trailing_space, keep)
+
+    def writing_context(self, target_future=None, richer=False) -> Future:
+        """Snapshot only the active editable field when dictation starts; no background scanning."""
+        return self._submit(self._writing_context, target_future, richer)
+
+    def selection_matches(self, snapshot) -> Future:
+        return self._submit(self._selection_matches, snapshot)
+
+    def select_recent(self, snapshot, text) -> Future:
+        return self._submit(self._select_recent, snapshot, text)
+
+    def _select_recent(self, snapshot, text):
+        if snapshot.protected or user32.GetForegroundWindow() != snapshot.hwnd:
+            return False
+        focused, identity = self._focused()
+        if not focused or not identity or identity != snapshot.focus_id:
+            return False
+        ctx = self._read_context(1600, 600, 12001, True)
+        if not ctx or ctx.selected or ctx.before != snapshot.before or ctx.after != snapshot.after or not ctx.before.endswith(text):
+            return False
+        pattern = focused.GetCurrentPattern(self._U.UIA_TextPatternId).QueryInterface(self._U.IUIAutomationTextPattern)
+        span = pattern.GetSelection().GetElement(0).Clone()
+        span.MoveEndpointByUnit(self._U.TextPatternRangeEndpoint_Start, self._U.TextUnit_Character, -len(text))
+        if span.GetText(-1) != text:
+            return False
+        span.Select()
+        return True
 
     def ordinary_words(self, words: tuple[str, ...]) -> Future:
         """Which of these are ordinary words/phrases (so a dictionary alias would fire on normal speech)."""
@@ -310,6 +338,11 @@ class Targeter:
             rid = ()
         return element, rid
 
+    def _find_fields(self, hwnd: int) -> list[Field]:
+        root = self._uia.ElementFromHandle(hwnd)
+        found = root.FindAllBuildCache(self._U.TreeScope_Descendants, self._cond, self._cache)
+        return [f for i in range(found.Length) if (f := self._field(found.GetElement(i), cached=True))]
+
     def _resolve(self, x: int, y: int) -> Target | None:
         t0 = time.perf_counter()
         monitor = monitor_at(x, y)
@@ -318,7 +351,7 @@ class Targeter:
 
         # 1. Already typing somewhere on this monitor.
         if fg and monitor_of(fg) == monitor and focused is not None and self._field(focused, cached=False):
-            return Target(fg, process_name(fg), "focused field", keep_focus=True, focus_id=focus_id)
+            return Target(fg, process_name(fg), "focused field", keep_focus=True, focus_id=focus_id, point=(x, y))
 
         # 2. The window the pointer is over, or the top window on this monitor.
         hwnd = root_window_at(x, y)
@@ -327,18 +360,28 @@ class Targeter:
         if not hwnd:
             return None
         app = process_name(hwnd)
-        root = self._uia.ElementFromHandle(hwnd)
-        found = root.FindAllBuildCache(self._U.TreeScope_Descendants, self._cond, self._cache)
-        fields = [f for i in range(found.Length) if (f := self._field(found.GetElement(i), cached=True))]
+        fields = self._find_fields(hwnd)
+        if not fields:
+            # Chromium/Electron apps (Claude, Antigravity, ChatGPT) often build their UIA tree lazily
+            # on the first accessibility hit; wake the renderer and retry once while the user talks.
+            try:
+                self._uia.ElementFromPoint(self._U.tagPOINT(x, y))
+            except Exception:  # noqa: BLE001
+                pass
+            time.sleep(0.08)
+            fields = self._find_fields(hwnd)
         best = nearest(fields, x, y)
         log.info("target search in %s: %d fields, %.0f ms", app, len(fields), (time.perf_counter() - t0) * 1000)
         if best is None:
             if hwnd == fg:
                 return None  # nothing to improve on; paste into whatever has focus
-            return Target(hwnd, app, "window only", focus_id=focus_id)
-        return Target(hwnd, app, f"nearest of {len(fields)} fields", text_field=best, focus_id=focus_id)
+            return Target(hwnd, app, "window only", focus_id=focus_id, point=(x, y))
+        return Target(
+            hwnd, app, f"nearest of {len(fields)} fields", text_field=best, focus_id=focus_id, point=(x, y)
+        )
 
-    def _read_context(self) -> Surroundings | None:
+    def _read_context(self, before_limit=CONTEXT_BEFORE, after_limit=CONTEXT_AFTER, selected_limit=1000,
+                      single_selection=False) -> Surroundings | None:
         U = self._U
         focused, _ = self._focused()
         if focused is None or not self._field(focused, cached=False):
@@ -352,15 +395,109 @@ class Targeter:
         selections = text.GetSelection()
         if not selections or selections.Length == 0:
             return None
+        if single_selection and selections.Length != 1:
+            return None
         sel = selections.GetElement(0)
         start, end = U.TextPatternRangeEndpoint_Start, U.TextPatternRangeEndpoint_End
         before = sel.Clone()
         before.MoveEndpointByRange(end, sel, start)
-        before.MoveEndpointByUnit(start, U.TextUnit_Character, -CONTEXT_BEFORE)
+        before.MoveEndpointByUnit(start, U.TextUnit_Character, -before_limit)
         after = sel.Clone()
         after.MoveEndpointByRange(start, sel, end)
-        after.MoveEndpointByUnit(end, U.TextUnit_Character, CONTEXT_AFTER)
-        return Surroundings(before.GetText(CONTEXT_BEFORE), after.GetText(CONTEXT_AFTER), sel.GetText(1000))
+        after.MoveEndpointByUnit(end, U.TextUnit_Character, after_limit)
+        return Surroundings(before.GetText(before_limit), after.GetText(after_limit), sel.GetText(selected_limit))
+
+    def _writing_context(self, target_future=None, richer=False):
+        from .writing import WritingContext
+        from .app_context import classify
+
+        hwnd = user32.GetForegroundWindow() or 0
+        target = target_future.result(timeout=0) if target_future is not None else None
+        if target is not None and target.hwnd != hwnd:
+            return WritingContext(app=target.app)  # do not read an unrelated foreground app
+        focused, focus_id = self._focused()
+        if focused is None:
+            return WritingContext(app=process_name(hwnd), hwnd=hwnd)
+        if focused.GetCurrentPropertyValue(self._U.UIA_IsPasswordPropertyId):
+            return WritingContext(protected=True, hwnd=hwnd, focus_id=focus_id)
+        ctx = self._read_context(1600, 600, 12001, True)
+        title = self._uia.ElementFromHandle(hwnd).CurrentName if hwnd else ""
+        address, visible = self._active_labels(hwnd, focused) if richer else ('', '')
+        site, category = classify(process_name(hwnd), title or '', address)
+        return WritingContext(before=ctx.before if ctx else "", after=ctx.after if ctx else "",
+                              selected=ctx.selected if ctx else "", app=process_name(hwnd),
+                              title=title or "", hwnd=hwnd, focus_id=focus_id, site=site,
+                              category=category, visible=visible)
+
+    def _active_labels(self, hwnd, focused):
+        """Bounded labels from this active window only; never screenshots or other windows."""
+        from urllib.parse import urlsplit
+        U, walker = self._U, self._uia.ControlViewWalker
+        deadline = time.monotonic() + .2
+        root = self._uia.ElementFromHandle(hwnd)
+        address, pieces = '', []
+        # Browser chrome is deep in the window tree. Query only its visible address control.
+        if process_name(hwnd).casefold() in {'chrome', 'msedge', 'firefox', 'brave', 'vivaldi', 'opera'}:
+            try:
+                names = self._uia.CreateOrConditionFromArray([
+                    self._uia.CreatePropertyCondition(U.UIA_NamePropertyId, name)
+                    for name in ('Address and search bar', 'Address bar', 'Search or enter address')])
+                condition = self._uia.CreateAndConditionFromArray([
+                    names, self._uia.CreatePropertyCondition(U.UIA_ControlTypePropertyId, 50004),
+                    self._uia.CreatePropertyCondition(U.UIA_IsOffscreenPropertyId, False)])
+                node = root.FindFirst(U.TreeScope_Descendants, condition)
+                if node:
+                    pattern = node.GetCurrentPattern(U.UIA_ValuePatternId)
+                    if pattern:
+                        value = pattern.QueryInterface(U.IUIAutomationValuePattern).CurrentValue
+                        parsed = urlsplit(value if '://' in value else 'https://' + value)
+                        if parsed.hostname:
+                            address = parsed.hostname + parsed.path
+            except Exception:
+                pass
+        # Start at the focused document, not at toolbars or unrelated browser tabs.
+        neighborhood, parent = focused, focused
+        for _ in range(6):
+            if time.monotonic() >= deadline:
+                break
+            try:
+                parent = walker.GetParentElement(parent)
+                if not parent or parent.CurrentControlType == 50032:
+                    break
+                neighborhood = parent
+                if parent.CurrentControlType == 50030:
+                    break
+            except Exception:
+                break
+        pending, count = [(neighborhood, 0)], 0
+        while pending and count < 70 and time.monotonic() < deadline and sum(map(len, pieces)) < 1800:
+            node, depth = pending.pop()
+            count += 1
+            try:
+                if node.CurrentIsOffscreen or node.GetCurrentPropertyValue(U.UIA_IsPasswordPropertyId):
+                    continue
+                name, kind = node.CurrentName or '', node.CurrentControlType
+                if kind in (50020, 50005) and name.strip():  # text / hyperlink labels
+                    pieces.append(name[:180])
+                if depth < 6:
+                    children, child = [], walker.GetFirstChildElement(node)
+                    while child and len(children) < 16 and time.monotonic() < deadline:
+                        children.append((child, depth + 1))
+                        child = walker.GetNextSiblingElement(child)
+                    pending.extend(reversed(children))
+            except Exception:
+                continue
+        return address[:240], '\n'.join(dict.fromkeys(pieces))[:1800]
+
+    def _selection_matches(self, snapshot) -> bool:
+        if snapshot.protected or not snapshot.selected or user32.GetForegroundWindow() != snapshot.hwnd:
+            return False
+        focused, focus_id = self._focused()
+        if focused is None or not snapshot.focus_id or focus_id != snapshot.focus_id:
+            return False
+        ctx = self._read_context(1600, 600, 12001, True)
+        return ctx is not None and (ctx.before, ctx.after, ctx.selected) == (
+            snapshot.before, snapshot.after, snapshot.selected)
 
     def _prepare(self, text: str, trailing_space: bool, keep: set[str]) -> str:
         try:
@@ -415,6 +552,15 @@ class Targeter:
                 time.sleep(0.01)
             moved = "window"
         fld = target.text_field
+        if fld is None and moved == "window":
+            # Backgrounded apps sometimes only expose their UIA fields once brought forward.
+            focused_now, _ = self._focused()
+            if focused_now is not None and self._field(focused_now, cached=False):
+                return moved
+            try:
+                fld = nearest(self._find_fields(target.hwnd), *target.point)
+            except Exception:  # noqa: BLE001
+                fld = None
         if fld is None:
             return moved
         if self._has_focus(fld):

@@ -1,0 +1,112 @@
+HERRO / BARK 3.0 PRO UPGRADE - INSTALLED AND ACTIVE
+Activated October 27, 2026 in C:\Users\Hua\Projects\Herro.
+
+CURRENT INSTALLATION RECEIPT
+- All 45 original-source hashes matched the installed source before application.
+- Source and user data were backed up before changing the application.
+- Installed the pinned model revision and publisher dependencies on Python 3.12.10.
+- pip check passed; the complete 96-test suite passed after installation.
+- Real local inference passed with Bark 3.0 Pro / CPU FP32 on this AMD PC.
+- On the bundled 11.585-second sample, three-run warm medians were 0.633 seconds
+  for Bark CPU and 0.210 seconds for Parakeet GPU DirectML. Both returned the
+  same transcript. This sample does not establish an accuracy improvement.
+- Saved speech_model=bark_pro while preserving all existing preferences.
+- Restarted Herro and verified its live status and Settings model selection:
+  Ready / Bark 3.0 Pro / CPU FP32 (CUDA unavailable).
+- The configured GPU preference remains available for Parakeet's DirectML path.
+- Tests used the bundled speech file; no microphone recording or paste test
+  was performed during installation.
+
+Full receipt, benchmarks and pre-upgrade backup:
+C:\Users\Hua\Documents\Codex\2026-10-27\herro-bark-upgrade\
+
+ORIGINAL PACKAGE PREPARATION NOTES (HISTORICAL)
+The preparation-only status and blockers below were resolved by this installation.
+
+HERRO / BARK 3.0 PRO UPGRADE
+Prepared October 27, 2026. Status: PREPARED, NOT INSTALLED OR ACTIVATED.
+
+Bark Pro weights are available under CC BY 4.0, including commercial use with
+attribution. This does not include an entitlement to free hosted inference.
+
+Published English word error rate (percent; lower is better):
+Dataset                 Bark 3.0 Pro    Parakeet TDT 0.6B v3
+LibriSpeech clean           1.38                1.52
+LibriSpeech other           3.11                3.13
+AMI meetings                7.16                9.42
+Earnings-22                 5.65                5.85
+GigaSpeech                  7.46                7.99
+SPGISpeech                  3.54                3.63
+VoxPopuli                   1.70                3.05
+Seven-set mean              4.29                4.94
+Weight download             1,254 MB            2,508 MB
+
+The mean implies approximately 13.2% fewer word errors; AMI improves by 24.0%.
+These are the publisher's comparison figures, not a new Herro accuracy test.
+Bark's results use leaderboard scoring but were not submitted leaderboard
+entries; the Parakeet baseline is the published October 9 leaderboard row.
+The weight sizes use different precisions and do not establish runtime memory
+or speed. Bark is English-only; Parakeet supports 25 languages.
+
+Sources:
+https://huggingface.co/ConwayResearch/Underdog-Bark-3.0-Pro/blob/main/README.md
+https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3
+https://creativecommons.org/licenses/by/4.0/
+
+LOCAL MEASUREMENTS
+The bundled 11.585-second speech sample was used, without recording the mic.
+Before edits, the existing raw ONNX recognizer took 0.074 s warm on DirectML,
+0.275 s on CPU int8, and 0.465 s on CPU FP32 (one timed run per backend).
+Through the prepared Engine.transcribe path, Parakeet DirectML's three-run warm
+median was 0.205 s. These timings measure different layers, so they are not a
+before/after speed comparison.
+
+Bark Pro local latency and accuracy: UNMEASURED. The real comparison reports
+Bark missing, identifies the actual Parakeet fallback, and exits with failure.
+See local-comparison.json at the root of this archive for the measured receipt.
+No Bark speed or local accuracy improvement is claimed.
+
+IMPLEMENTATION IN THIS PREPARED COPY
+- Bark Pro is the default model for settings lacking a model selection.
+- Local Transformers/PyTorch inference reuses the loaded processor and model.
+- Adds the publisher's 0.25 seconds of leading silence to each audio chunk.
+- Uses CPU FP32 on this AMD PC; CUDA BF16 is available only on suitable NVIDIA
+  GPUs. Preserves Parakeet's DirectML and CPU-int8 paths.
+- Falls back to Parakeet if Bark loading or warm-up fails, and names that
+  fallback in the status. The Settings selector can explicitly choose either.
+- Retains current audio splitting, cleanup, dictionary and paste behavior.
+- The installer fetches a pinned publisher revision and its runtime dependency
+  list, retains attribution, checks dependencies and requires real inference.
+- The benchmark refuses to report a Parakeet fallback as a Bark measurement.
+
+VALIDATION COMPLETED
+96 tests passed, including the existing suite and new tests for audio handling,
+device selection, failure/fallback, model selection and settings migration.
+The Settings UI rendered and its model selector worked in an offscreen smoke
+test without keyboard hooks, recording, clipboard changes or a visible window.
+Both PowerShell installers parsed without errors. Real cached Parakeet
+transcription and the missing-Bark fallback were exercised successfully.
+
+NOT YET VALIDATED
+Actual Bark model loading, dependency installation, transcription quality,
+memory use and latency on this PC. The publisher documents Python 3.11; Herro's
+current environment uses Python 3.12. The installer must pass its dependency
+and real-inference checks before this becomes an active upgrade.
+
+ACTIVATION BLOCKERS
+The installed project is C:\Users\Hua\Projects\Herro, outside this session's
+writable folders. This session's command environment also could not resolve
+huggingface.co to download weights or dependencies. Installed application
+files, settings, shortcuts and dependencies were not changed.
+
+CONTINUING FROM THIS PACKAGE
+Open the installed Herro folder as the task workspace with download access.
+The archive contains the prepared source in Herro/, upgrade.patch, original
+file hashes, and the local comparison receipt. Check upgrade.patch against
+the current project before applying it; do not overwrite newer source edits.
+With Herro stopped and the patch applied, run tools/install_bark.ps1 from its
+project using the CPU backend on this AMD machine. Resolve any Python/runtime
+compatibility failure and measure Bark's actual latency and transcripts.
+Restart Herro after successful installation. Existing settings select Bark
+by default unless an explicit Parakeet choice was saved. The status identifies
+which model really loaded; this package alone does not activate the change.

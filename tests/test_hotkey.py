@@ -250,3 +250,49 @@ def test_no_heal_while_key_is_held(clock, monkeypatch):
     lst.handle(DOWN, 0x5B)  # Win held (last event is a press)
     clock.wait(5)
     assert heal_stuck_modifiers(lst, {}) == []
+
+
+def test_hotkey_client_cancels_active_recording_and_backs_off_on_crash(clock, monkeypatch):
+    from herro.hotkey_host import HotkeyClient
+
+    events = []
+    statuses = []
+    sleeps = []
+    monkeypatch.setattr("herro.hotkey_host.time.monotonic", lambda: clock.t)
+    monkeypatch.setattr("herro.hotkey_host.time.sleep", lambda d: sleeps.append(d))
+
+    client = HotkeyClient(
+        "163",
+        lambda: events.append("start"),
+        lambda: events.append("stop"),
+        lambda q: events.append(f"cancel:{q}"),
+        lambda: events.append("lock"),
+        on_status=statuses.append,
+    )
+    monkeypatch.setattr(client, "_spawn", lambda: events.append("spawn"))
+
+    class FakeProc:
+        def __init__(self, lines):
+            self.stdout = lines
+            self.returncode = 1
+
+        def wait(self):
+            return 1
+
+    # 1. Crash mid-recording -> cancels recording and respawns with 1s delay.
+    proc1 = FakeProc(['{"ev": "start"}\n'])
+    client._proc = proc1
+    client._read(proc1)
+    assert events == ["start", "cancel:True", "spawn"]
+    assert sleeps == [1]
+
+    # 2. Five more crashes while idle -> no spurious cancel, exponential backoff, then status after MAX_RESTARTS.
+    events.clear()
+    for _ in range(5):
+        proc = FakeProc([])
+        client._proc = proc
+        client._read(proc)
+    assert "cancel:True" not in events
+    assert sleeps == [1, 2, 4, 8, 16]
+    assert statuses == ["Hotkey helper stopped — restart Herro"]
+

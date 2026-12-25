@@ -1,0 +1,29 @@
+[package]
+name = "herro-desktop"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+default-run = "herro"
+
+[lib]
+name = "herro_desktop"
+path = "src/lib.rs"
+
+[[bin]]
+name = "herro"
+path = "src/main.rs"
+
+[[bin]]
+name = "herro-hook"
+path = "src/bin/herro-hook.rs"
+
+[dependencies]
+herro-core = { path = "../herro-core" }
+serde.workspace = true
+serde_json.workspace = true
+unicode-casefold.workspace = true
+sha2 = "0.10"
+rusqlite.workspace = true
+cpal.workspace = true
+windows.workspace = true
+

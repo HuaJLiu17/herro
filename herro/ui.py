@@ -3,21 +3,21 @@ from __future__ import annotations
 
 import datetime as dt
 import os
+import time
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import Qt, QTimer, Signal
-from PySide6.QtGui import QGuiApplication
+from PySide6.QtCore import QEvent, QRect, QSize, Qt, QTimer, Signal
+from PySide6.QtGui import QFont, QGuiApplication, QPalette
 from PySide6.QtWidgets import (
     QButtonGroup, QCheckBox, QComboBox, QFormLayout, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
-    QMainWindow, QMessageBox, QPushButton, QScrollArea, QStackedWidget, QVBoxLayout, QWidget,
+    QMainWindow, QMessageBox, QPushButton, QScrollArea, QSizePolicy, QStackedWidget, QStyle,
+    QStyleOptionButton, QStylePainter, QVBoxLayout, QWidget,
 )
 
-from . import audio
-from .cleanup import clean
-from .config import APP_DIR, DEVICES
+from .config import APP_DIR, DEVICES, SPEECH_MODELS
 from .hotkey import Hotkey, key_name
 from .store import TYPING_WPM
-from .theme import icon_pixmap
+from .theme import DARK, icon_pixmap, navigation_icon, palette
 
 if TYPE_CHECKING:
     from .app import HerroApp
@@ -77,19 +77,116 @@ def day_name(ts: float) -> str:
     return d.strftime("%A, %B %d").upper()
 
 
+class _HistoryBody(QLabel):
+    """Keep Qt's wrapped-text measurements across scroll-layout passes."""
+
+    def __init__(self, text, name='Body'):
+        self._height_cache = {}
+        self._hint_cache = {}
+        super().__init__(text)
+        self.setObjectName(name)
+        self.setWordWrap(True)
+
+    def sizeHint(self):
+        key = ('size', self.logicalDpiY(), self.devicePixelRatioF(), self.layoutDirection())
+        if key not in self._hint_cache:
+            if len(self._hint_cache) >= 8:
+                self._hint_cache.clear()
+            self._hint_cache[key] = super().sizeHint()
+        return QSize(self._hint_cache[key])
+
+    def minimumSizeHint(self):
+        key = ('minimum', self.logicalDpiY(), self.devicePixelRatioF(), self.layoutDirection())
+        if key not in self._hint_cache:
+            if len(self._hint_cache) >= 8:
+                self._hint_cache.clear()
+            self._hint_cache[key] = super().minimumSizeHint()
+        return QSize(self._hint_cache[key])
+
+    def setText(self, text):
+        self._height_cache.clear()
+        self._hint_cache.clear()
+        super().setText(text)
+
+    def heightForWidth(self, width):
+        key = (width, self.logicalDpiY(), self.devicePixelRatioF(), self.layoutDirection())
+        if key not in self._height_cache:
+            if len(self._height_cache) >= 8:
+                self._height_cache.clear()
+            self._height_cache[key] = super().heightForWidth(width)
+        return self._height_cache[key]
+
+    def changeEvent(self, event):
+        # Cards keep their text for their lifetime; theme/font changes still
+        # need fresh native measurements, just as a different window width does.
+        if event.type() in (QEvent.Type.FontChange, QEvent.Type.ApplicationFontChange,
+                            QEvent.Type.StyleChange, QEvent.Type.ContentsRectChange,
+                            QEvent.Type.LayoutDirectionChange, QEvent.Type.ScreenChangeInternal):
+            self._height_cache.clear()
+            self._hint_cache.clear()
+        super().changeEvent(event)
+
+
+class _WrappingCheckBox(QCheckBox):
+    """Native checkbox interaction with a readable label at narrow widths."""
+
+    def __init__(self, text):
+        super().__init__(text)
+        policy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        policy.setHeightForWidth(True)
+        self.setSizePolicy(policy)
+
+    def hasHeightForWidth(self):
+        return True
+
+    def _indicator_space(self):
+        return (self.style().pixelMetric(QStyle.PixelMetric.PM_IndicatorWidth, None, self)
+                + self.style().pixelMetric(QStyle.PixelMetric.PM_CheckBoxLabelSpacing, None, self))
+
+    def heightForWidth(self, width):
+        bounds = self.fontMetrics().boundingRect(
+            QRect(0, 0, max(1, width - self._indicator_space()), 100000),
+            Qt.TextFlag.TextWordWrap | Qt.TextFlag.TextShowMnemonic, self.text())
+        return max(20, bounds.height() + 2)
+
+    def minimumSizeHint(self):
+        word = max((self.fontMetrics().horizontalAdvance(word) for word in self.text().split()), default=0)
+        return QSize(word + self._indicator_space(), 20)
+
+    def sizeHint(self):
+        width = min(360, super().sizeHint().width())
+        return QSize(width, self.heightForWidth(width))
+
+    def hitButton(self, position):
+        return self.rect().contains(position)
+
+    def paintEvent(self, event):
+        option = QStyleOptionButton()
+        self.initStyleOption(option)
+        text_rect = self.style().subElementRect(QStyle.SubElement.SE_CheckBoxContents, option, self)
+        option.text = ''
+        painter = QStylePainter(self)
+        painter.drawControl(QStyle.ControlElement.CE_CheckBox, option)
+        painter.drawItemText(text_rect, Qt.TextFlag.TextWordWrap | Qt.TextFlag.TextShowMnemonic
+                             | Qt.AlignmentFlag.AlignVCenter, option.palette, self.isEnabled(),
+                             self.text(), QPalette.ColorRole.WindowText)
+
+
 class HomePage(QWidget):
     def __init__(self, app: "HerroApp"):
         super().__init__()
         self.app = app
+        self._history_render_epoch = 0
+        self._history_render_signature = None
         self.setObjectName("Page")
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         body = QWidget()
         lay = QVBoxLayout(body)
-        lay.setContentsMargins(32, 28, 32, 28)
-        lay.setSpacing(14)
+        lay.setContentsMargins(40, 40, 40, 24)
+        lay.setSpacing(24)
 
-        lay.addWidget(label("Herro, let's get talking.", "H1"))
+        lay.addWidget(label("Welcome back", "H1"))
 
         hint = card("Hint")
         hl = QHBoxLayout(hint)
@@ -99,23 +196,34 @@ class HomePage(QWidget):
         hl.addWidget(self.hint_text, 1)
         lay.addWidget(hint)
 
-        stats = QGridLayout()
-        stats.setSpacing(10)
+        self._stats_panel = card('StatsPanel')
+        stats = self._stats_layout = QGridLayout(self._stats_panel)
+        stats.setContentsMargins(24, 24, 24, 24)
+        stats.setSpacing(16)
+        self._stat_blocks = []
         self.stat_labels = {}
         for col, (key, title) in enumerate(
             [("words", "words dictated"), ("wpm", "average wpm"), ("sessions", "dictations"), ("saved_min", "minutes saved*")]
         ):
-            c = card()
+            c = QWidget()
             cl = QVBoxLayout(c)
-            cl.setContentsMargins(16, 12, 16, 12)
-            cl.setSpacing(0)
+            cl.setContentsMargins(0, 0, 0, 0)
+            cl.setSpacing(4)
             value = label("0", "StatValue")
+            value_font = QFont(value.font())
+            value_font.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, -1.12)
+            value.setFont(value_font)
             cl.addWidget(value)
-            cl.addWidget(label(title, "StatLabel"))
+            cl.addWidget(label(title, "StatLabel", wrap=True))
             stats.addWidget(c, 0, col)
+            self._stat_blocks.append(c)
             self.stat_labels[key] = value
-        lay.addLayout(stats)
-        lay.addWidget(label(f"*compared with typing at {TYPING_WPM} words per minute", "Meta"))
+        self._stats_note = label(f"*compared with typing at {TYPING_WPM} words per minute", "Meta", wrap=True)
+
+        self._history_pane = QWidget()
+        history_lay = QVBoxLayout(self._history_pane)
+        history_lay.setContentsMargins(0, 0, 0, 0)
+        history_lay.setSpacing(16)
 
         head = QHBoxLayout()
         head.addWidget(label("History", "H2"))
@@ -123,17 +231,70 @@ class HomePage(QWidget):
         self.search = QLineEdit(placeholderText="Search history")
         self.search.setClearButtonEnabled(True)
         self.search.setFixedWidth(240)
-        self._search_timer = QTimer(self, singleShot=True, interval=200, timeout=self.refresh)
+        self._search_timer = QTimer(self, singleShot=True, interval=200, timeout=self._refresh_list)
         self.search.textChanged.connect(lambda _: self._search_timer.start())
         head.addWidget(self.search)
-        lay.addSpacing(8)
-        lay.addLayout(head)
+        history_lay.addLayout(head)
 
-        self.list_layout = QVBoxLayout()
-        self.list_layout.setSpacing(8)
-        lay.addLayout(self.list_layout)
+        if getattr(self.app, 'rust_mode', False):
+            self._history_mount = QVBoxLayout()
+            self._history_mount.setContentsMargins(0, 0, 0, 0)
+            self._history_mount.setSpacing(0)
+            self._history_container = QWidget()
+            self._history_container.setObjectName('HistoryList')
+            self.list_layout = QVBoxLayout(self._history_container)
+            self.list_layout.setContentsMargins(0, 0, 0, 0)
+            self.list_layout.setSpacing(0)
+            self._history_mount.addWidget(self._history_container)
+            history_lay.addLayout(self._history_mount)
+            self._history_staging = None
+        else:
+            self.list_layout = QVBoxLayout()
+            self.list_layout.setSpacing(8)
+            history_lay.addLayout(self.list_layout)
+        history_lay.addStretch()
+        self._home_columns = QGridLayout()
+        self._home_columns.setContentsMargins(0, 0, 0, 0)
+        self._home_columns.setSpacing(24)
+        self._wide_home = None
+        lay.addLayout(self._home_columns)
         lay.addStretch()
-        outer.addWidget(scroll_page(body))
+        body.setMaximumWidth(1126)  # measured1046pxcontent plus40pxpagepadding on each side
+        area = scroll_page(body)
+        area.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
+        outer.addWidget(area)
+        self._update_home_columns()
+
+    def _update_home_columns(self) -> None:
+        available = max(0, min(self.width(), 1126) - 80)
+        wide = available >= max(680, self._history_pane.minimumSizeHint().width() + 274)
+        if wide == self._wide_home:
+            return
+        self._wide_home = wide
+        self._home_columns.removeWidget(self._history_pane)
+        self._home_columns.removeWidget(self._stats_panel)
+        self._stats_panel.setMinimumWidth(250 if wide else 0)
+        self._stats_panel.setMaximumWidth(250 if wide else 16777215)
+        self._home_columns.setColumnStretch(0, 1)
+        self._home_columns.setColumnStretch(1, 0)
+        if wide:
+            self._home_columns.addWidget(self._history_pane, 0, 0)
+            self._home_columns.addWidget(self._stats_panel, 0, 1, Qt.AlignmentFlag.AlignTop)
+        else:
+            self._home_columns.addWidget(self._stats_panel, 0, 0)
+            self._home_columns.addWidget(self._history_pane, 1, 0)
+        for index, block in enumerate(self._stat_blocks):
+            self._stats_layout.removeWidget(block)
+            self._stats_layout.addWidget(block, index if wide else index // 2, 0 if wide else index % 2)
+        self._stats_layout.removeWidget(self._stats_note)
+        self._stats_layout.addWidget(self._stats_note, 4 if wide else 2, 0, 1, 1 if wide else 2)
+        self._stats_layout.setColumnStretch(0, 1)
+        self._stats_layout.setColumnStretch(1, 0 if wide else 1)
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        if hasattr(self, '_home_columns'):
+            self._update_home_columns()
 
     def refresh(self) -> None:
         s = self.app.settings
@@ -145,9 +306,47 @@ class HomePage(QWidget):
         )
         for k, v in self.app.store.stats().items():
             self.stat_labels[k].setText(f"{v:,}")
+        self._refresh_list()
 
-        clear_layout(self.list_layout)
+    def _refresh_list(self) -> None:
         items = self.app.store.history(self.search.text().strip())
+        if getattr(self.app, 'rust_mode', False):
+            # A history response can contain hundreds of cards. Build it in
+            # small presentation batches so input feedback and the core's UI
+            # liveness timer can continue while the page fills. Other caches
+            # (dictionary/snippets/stats) must not rebuild identical history.
+            signature = (self.search.text().strip(), tuple(
+                (item.id, item.created, item.raw, item.text, item.duration,
+                 item.latency, item.app, item.speech) for item in items))
+            if signature == self._history_render_signature:
+                return
+            self._history_render_signature = signature
+            self._history_render_epoch += 1
+            epoch = self._history_render_epoch
+            if self._history_staging is not None:
+                self._history_staging.deleteLater()
+            # Build under a hidden sibling container. Attaching each batch to
+            # the live scroll layout repeatedly recomputes every earlier row's
+            # wrapped height; publishing one complete container avoids that
+            # quadratic work. Keep the old history visible until publication.
+            self._history_staging = QWidget(self._history_container.parentWidget())
+            self._history_staging.setObjectName('HistoryList')
+            self._history_staging.hide()
+            self._history_staging_layout = QVBoxLayout(self._history_staging)
+            self._history_staging_layout.setContentsMargins(0, 0, 0, 0)
+            self._history_staging_layout.setSpacing(0)
+            self._history_render_items = items
+            self._history_build_index = 0
+            self._history_render_index = 0
+            self._history_render_day = None
+            if not items:
+                msg = "Nothing matches that search." if self.search.text() else "Your dictations will show up here."
+                self._history_staging_layout.addWidget(label(msg, "Muted"))
+                self._publish_history(epoch)
+                return
+            QTimer.singleShot(0, lambda: self._render_history_batch(epoch))
+            return
+        clear_layout(self.list_layout)
         if not items:
             msg = "Nothing matches that search." if self.search.text() else "Your dictations will show up here."
             self.list_layout.addWidget(label(msg, "Muted"))
@@ -160,24 +359,80 @@ class HomePage(QWidget):
                 current_day = day
             self.list_layout.addWidget(self._row(item))
 
+    def _render_history_batch(self, epoch) -> None:
+        if epoch != self._history_render_epoch or getattr(self.app, 'quitting', False):
+            return
+        started = time.perf_counter()
+        added = 0
+        while self._history_build_index < len(self._history_render_items):
+            item = self._history_render_items[self._history_build_index]
+            day = day_name(item.created)
+            if day != self._history_render_day:
+                self._history_staging_layout.addWidget(label(day, "DayHeader"))
+                self._history_render_day = day
+            row = self._row(item)
+            self._history_staging_layout.addWidget(row)
+            # Pay each row's polish/text-measurement cost inside the same
+            # bounded batch, rather than all at once when it becomes visible.
+            row.ensurePolished()
+            row.heightForWidth(self._history_container.width())
+            self._history_build_index += 1
+            added += 1
+            # Let fast, short rows share one wake-up; the wall-time budget
+            # still yields to input/heartbeat timers after at most one slow row.
+            if added >= 24 or time.perf_counter() - started >= .008:
+                break
+        if self._history_build_index < len(self._history_render_items):
+            QTimer.singleShot(0, lambda: self._render_history_batch(epoch))
+        else:
+            self._publish_history(epoch)
+
+    def _publish_history(self, epoch) -> None:
+        if epoch != self._history_render_epoch or self._history_staging is None:
+            return
+        previous = self._history_container
+        self._history_container = self._history_staging
+        self._history_staging = None
+        self.list_layout = self._history_staging_layout
+        self._history_mount.removeWidget(previous)
+        self._history_mount.addWidget(self._history_container)
+        self._history_container.show()
+        previous.hide()
+        previous.setParent(None)
+        previous.deleteLater()
+        self._history_render_index = len(self._history_render_items)
+        self._update_home_columns()
+
     def _row(self, item) -> QFrame:
         c = card()
-        v = QVBoxLayout(c)
-        v.setContentsMargins(16, 10, 10, 12)
-        v.setSpacing(4)
+        c.setProperty('historyRow', True)
+        row = QHBoxLayout(c)
+        row.setContentsMargins(16, 16, 16, 16)
+        row.setSpacing(16)
+        when = dt.datetime.fromtimestamp(item.created).strftime("%I:%M %p").lstrip("0")
+        timestamp = label(when, "Meta")
+        timestamp.setFixedWidth(70)
+        row.addWidget(timestamp, 0, Qt.AlignmentFlag.AlignTop)
+        v = QVBoxLayout()
+        v.setContentsMargins(0, 0, 0, 0)
+        v.setSpacing(8)
+        row.addLayout(v, 1)
+        body = (_HistoryBody(item.text) if getattr(self.app, 'rust_mode', False)
+                else label(item.text, "Body", wrap=True))
+        body.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        v.addWidget(body)
         top = QHBoxLayout()
         top.setSpacing(8)
-        when = dt.datetime.fromtimestamp(item.created).strftime("%I:%M %p").lstrip("0")
         spoken = f"{item.speech:.1f}s speech" if item.speech is not None else f"{item.duration:.1f}s audio"
-        meta = f"{when}  ·  {spoken}  ·  {item.latency:.2f}s to text"
+        meta = f"{spoken}  ·  {item.latency:.2f}s to text"
         if item.app:
             meta += f"  ·  {item.app}"
-        top.addWidget(label(meta, "Meta"))
+        top.addWidget((_HistoryBody(meta, 'Meta') if getattr(self.app, 'rust_mode', False)
+                       else label(meta, "Meta", wrap=True)), 1)
         if item.corrected:
             chip = label("corrected", "Chip")
             chip.setToolTip(f"Heard: {item.raw}")
-            top.addWidget(chip)
-        top.addStretch()
+            top.addWidget(chip, 0, Qt.AlignmentFlag.AlignVCenter)
 
         copy_btn = button("Copy", "Ghost")
 
@@ -188,11 +443,9 @@ class HomePage(QWidget):
 
         copy_btn.clicked.connect(do_copy)
         top.addWidget(copy_btn)
+        top.addWidget(button("Review", "Ghost", lambda: self.app.review_text(item.raw, item.text)))
         top.addWidget(button("Delete", "Ghost", lambda: (self.app.store.delete_history(item.id), self.refresh())))
         v.addLayout(top)
-        body = label(item.text, "Body", wrap=True)
-        body.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        v.addWidget(body)
         return c
 
 
@@ -209,7 +462,7 @@ class DictionaryPage(QWidget):
         outer.setContentsMargins(0, 0, 0, 0)
         body = QWidget()
         lay = QVBoxLayout(body)
-        lay.setContentsMargins(32, 28, 32, 28)
+        lay.setContentsMargins(40, 40, 40, 24)
         lay.setSpacing(14)
         lay.addWidget(label("Dictionary", "H1"))
         lay.addWidget(label(
@@ -258,7 +511,22 @@ class DictionaryPage(QWidget):
         if not word:
             self.word.setFocus()
             return
-        self.app.store.upsert_word(word, self.aliases.text())
+        aliases = self.aliases.text()
+        if getattr(self.app, 'rust_mode', False):
+            future = self.app.store.upsert_word(word, aliases)
+
+            def complete(result):
+                if result.exception():
+                    self.word.setToolTip(str(result.exception()))
+                    return
+                if self.word.text().strip() == word and self.aliases.text() == aliases:
+                    self.word.clear()
+                    self.aliases.clear()
+                    self.word.setFocus()
+                self.refresh()
+            future.add_done_callback(complete)
+            return
+        self.app.store.upsert_word(word, aliases)
         self.word.clear()
         self.aliases.clear()
         self.word.setFocus()
@@ -266,6 +534,18 @@ class DictionaryPage(QWidget):
 
     def run_test(self) -> None:
         text = self.test_in.text().strip()
+        if getattr(self.app, 'rust_mode', False):
+            if not text:
+                self.test_out.setText('')
+                return
+            # A slower response to earlier input must not replace a newer preview.
+            def complete(value):
+                if self.test_in.text().strip() == text:
+                    result = value.get('text', '') if isinstance(value, dict) else value
+                    self.test_out.setText(f'→ {result}')
+            self.app.clean_preview(text, complete)
+            return
+        from .cleanup import clean
         self.test_out.setText(
             f"→ {clean(text, self.app.store.dictionary(), self.app.settings.remove_fillers)}" if text else ""
         )
@@ -348,9 +628,11 @@ class ShortcutRecorder(QWidget):
         ("Mouse:", [("Back button", "5"), ("Forward button", "6")]),
     ]
 
-    def __init__(self, app: "HerroApp"):
+    def __init__(self, app: "HerroApp", setting: str = "hotkey", getter=None, setter=None):
         super().__init__()
         self.app = app
+        self.setting = setting
+        self.getter, self.setter = getter, setter
         self._keys.connect(self._on_keys)
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
@@ -386,7 +668,11 @@ class ShortcutRecorder(QWidget):
     def refresh(self) -> None:
         if self.recording:
             return
-        hk = Hotkey.parse(self.app.settings.hotkey)
+        spec = self.getter() if self.getter else getattr(self.app.settings, self.setting, "")
+        if not spec:
+            self.caps.set_keys([], "Disabled")
+            return
+        hk = Hotkey.parse(spec)
         self.caps.set_keys(hk.names)
         self.note.setText(hk.warning or "Hold to talk, double-tap for hands-free. Any key, combination or mouse side button works.")
 
@@ -401,11 +687,22 @@ class ShortcutRecorder(QWidget):
         self.change.setStyle(self.change.style())
         self.caps.set_keys([], "Press your shortcut…")
         self.note.setText("Press the key, combination or mouse side button you want, then let go. Esc cancels.")
+        self._command_was_enabled = self.app.command_hotkey.enabled if self.app.command_hotkey else False
+        if self.app.command_hotkey:
+            self.app.command_hotkey.enabled = False
+        self._quick_states = {k: c.enabled for k, c in getattr(self.app, '_quick_clients', {}).items()}
+        for client in getattr(self.app, '_quick_clients', {}).values():
+            client.enabled = False
         self.app.hotkey.capture(lambda keys, done: self._keys.emit(keys, done))
 
     def _stop(self) -> None:
         self.recording = False
         self.app.hotkey.cancel_capture()
+        if self.app.command_hotkey:
+            self.app.command_hotkey.enabled = getattr(self, "_command_was_enabled", True)
+        for key, enabled in getattr(self, '_quick_states', {}).items():
+            if key in self.app._quick_clients:
+                self.app._quick_clients[key].enabled = enabled
         self.change.setText("Change")
         self.change.setObjectName("")
         self.change.setStyle(self.change.style())
@@ -417,6 +714,18 @@ class ShortcutRecorder(QWidget):
             self.caps.set_keys([key_name(k) for k in keys])
             return
         self._stop()
+        if getattr(self.app, 'rust_mode', False):
+            def validated(result):
+                result = result or {}
+                spec, error = result.get('spec'), result.get('error', '')
+                if spec:
+                    self.apply(spec)
+                else:
+                    self.refresh()
+                    if error:
+                        self.note.setText(f'⚠ {error}')
+            self.app.validate_capture(keys, validated)
+            return
         hotkey, error = Hotkey.from_capture(keys)
         if hotkey is None:
             self.refresh()
@@ -428,7 +737,14 @@ class ShortcutRecorder(QWidget):
     def apply(self, spec: str) -> None:
         if self.recording:
             self._stop()
-        self.app.update_settings(hotkey=spec)
+        try:
+            if self.setter:
+                self.setter(spec)
+            else:
+                self.app.update_settings(**{self.setting: spec})
+        except ValueError as exc:
+            self.note.setText(str(exc))
+            return
         self.refresh()
 
     def hideEvent(self, event) -> None:
@@ -446,7 +762,7 @@ class SettingsPage(QWidget):
         outer.setContentsMargins(0, 0, 0, 0)
         body = QWidget()
         lay = QVBoxLayout(body)
-        lay.setContentsMargins(32, 28, 32, 28)
+        lay.setContentsMargins(40, 40, 40, 24)
         lay.setSpacing(14)
         lay.addWidget(label("Settings", "H1"))
 
@@ -456,19 +772,43 @@ class SettingsPage(QWidget):
         form.setHorizontalSpacing(24)
         form.setVerticalSpacing(12)
         form.setLabelAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+        form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
+        form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
 
         self.shortcut = ShortcutRecorder(app)
+        self.appearance = QComboBox()
+        for title, mode in (("System", "system"), ("Light", "light"), ("Dark", "dark")):
+            self.appearance.addItem(title, mode)
+        self.appearance.setMinimumWidth(280)
+        self.appearance.setAccessibleName("Appearance")
+        self.appearance.currentIndexChanged.connect(self.change_appearance)
         self.mic = QComboBox()
+        self.speech_model = QComboBox()
+        for k, v in SPEECH_MODELS.items():
+            self.speech_model.addItem(v, k)
+        self.speech_language = QComboBox()
+        self.speech_language.setEditable(True)
+        for code, name in [("auto", "Auto detect"), ("en", "English"), ("es", "Spanish"),
+                           ("zh", "Chinese"), ("fr", "French"), ("de", "German"),
+                           ("hi", "Hindi"), ("ar", "Arabic"), ("ja", "Japanese"),
+                           ("ko", "Korean"), ("pt", "Portuguese"), ("ru", "Russian")]:
+            self.speech_language.addItem(name, code)
+        self.speech_language.setToolTip("For Whisper Turbo. Choose Auto detect or type a language code, such as it for Italian.")
         self.device = QComboBox()
         for k, v in DEVICES.items():
             self.device.addItem(v, k)
-        for combo in (self.mic, self.device):
+        for combo in (self.mic, self.device, self.speech_model):
             combo.setMinimumWidth(280)
             combo.currentIndexChanged.connect(self.commit)
+        self.speech_language.setMinimumWidth(280)
+        self.speech_language.activated.connect(self.commit)
+        self.speech_language.lineEdit().editingFinished.connect(self.commit)
         shortcut_label = label("Dictation shortcut")
         shortcut_label.setContentsMargins(0, 7, 0, 0)
         form.addRow(shortcut_label, self.shortcut)
-        for text, widget in [("Microphone", self.mic), ("Speech model runs on", self.device)]:
+        for text, widget in [("Appearance", self.appearance), ("Microphone", self.mic), ("Speech model", self.speech_model),
+                             ("Whisper language", self.speech_language),
+                             ("Speech model runs on", self.device)]:
             row_label = label(text)
             row_label.setContentsMargins(0, 7, 0, 0)
             form.addRow(row_label, widget)
@@ -491,7 +831,7 @@ class SettingsPage(QWidget):
             ("sounds", "Play start and stop sounds"),
             ("launch_at_login", "Start Herro when I sign in to Windows"),
         ]:
-            cb = QCheckBox(text)
+            cb = _WrappingCheckBox(text)
             cb.toggled.connect(self.commit)
             v.addWidget(cb)
             self.checks[key] = cb
@@ -503,13 +843,15 @@ class SettingsPage(QWidget):
         v3.setSpacing(8)
         v3.addWidget(label("Model", "H2"))
         v3.addWidget(label(
-            "NVIDIA Parakeet TDT 0.6B v3 (ONNX export), running on this computer. Audio never leaves it.",
+            "Speech recognition runs on this computer. Audio never leaves it. "
+            "Bark Pro recognizes English and uses CPU on AMD/Intel GPUs. "
+            "Whisper Turbo supports broader multilingual dictation using CPU int8.",
             "Muted", wrap=True))
         self.model_info = label("", "Muted", wrap=True)
         v3.addWidget(self.model_info)
         v3.addSpacing(4)
         row = QHBoxLayout()
-        row.addWidget(button("Open data folder", slot=lambda: os.startfile(APP_DIR)))
+        row.addWidget(button("Open data folder", slot=lambda: os.startfile(getattr(self.app, 'profile', APP_DIR))))
         row.addWidget(button("Clear history", "Danger", self.clear_history))
         row.addStretch()
         v3.addLayout(row)
@@ -522,11 +864,23 @@ class SettingsPage(QWidget):
         self._loading = True
         s = self.app.settings
         self.shortcut.refresh()
+        self.speech_model.setCurrentIndex(self.speech_model.findData(s.speech_model))
+        language_index = self.speech_language.findData(s.speech_language)
+        self.speech_language.setCurrentIndex(language_index)
+        if language_index < 0:
+            self.speech_language.setEditText(s.speech_language)
+        self.speech_language.setEnabled(s.speech_model == "whisper_turbo")
+        self.appearance.setCurrentIndex(max(0, self.appearance.findData(s.appearance)))
         self.device.setCurrentIndex(self.device.findData(s.device))
         self.mic.clear()
         self.mic.addItem("Windows default", "")
         try:
-            for name in audio.input_devices():
+            if getattr(self.app, 'rust_mode', False):
+                names = self.app.input_devices()
+            else:
+                from .audio import input_devices
+                names = input_devices()
+            for name in names:
                 self.mic.addItem(name, name)
         except Exception:  # noqa: BLE001 - device enumeration can fail on driver issues
             pass
@@ -540,14 +894,28 @@ class SettingsPage(QWidget):
         self.model_info.setText(f"Status: {self.app.engine_status}")
         self._loading = False
 
+    def change_appearance(self) -> None:
+        if not getattr(self, '_loading', True):
+            self.app.update_settings(appearance=self.appearance.currentData())
+
     def commit(self) -> None:
         if self._loading:
             return
+        language_text = self.speech_language.currentText().strip()
+        language = (self.speech_language.currentData()
+                    if language_text == self.speech_language.itemText(self.speech_language.currentIndex())
+                    else language_text.lower()) or "auto"
+        if not language.isalpha() or len(language) > 4 or len(language) < 2:
+            self.model_info.setText("Choose a Whisper language from the list, or enter a language code such as it.")
+            return
         self.app.update_settings(
+            speech_model=self.speech_model.currentData(),
+            speech_language=language,
             device=self.device.currentData(),
             microphone=self.mic.currentData() or "",
             **{k: cb.isChecked() for k, cb in self.checks.items()},
         )
+        self.speech_language.setEnabled(self.speech_model.currentData() == "whisper_turbo")
 
     def clear_history(self) -> None:
         if QMessageBox.question(self, "Clear history", "Delete every saved dictation? This can't be undone.") == \
@@ -561,64 +929,146 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.app = app
         self.setWindowTitle("Herro")
-        self.resize(980, 700)
+        self.resize(1120, 780)
         self.setMinimumSize(840, 520)
 
         root = QWidget()
+        root.setObjectName('MainSurface')
         h = QHBoxLayout(root)
         h.setContentsMargins(0, 0, 0, 0)
         h.setSpacing(0)
 
         side = QFrame()
         side.setObjectName("Sidebar")
-        side.setFixedWidth(210)
+        side.setFixedWidth(216)
         sl = QVBoxLayout(side)
-        sl.setContentsMargins(14, 22, 14, 18)
+        sl.setContentsMargins(12, 12, 12, 12)
         sl.setSpacing(4)
         brand = QHBoxLayout()
         logo = QLabel()
-        pm = icon_pixmap(90)
+        colors = palette()
+        pm = icon_pixmap(90, colors['lavender'], colors['accent_text'])
         pm.setDevicePixelRatio(3)  # 30 px logical, crisp at any display scale
         logo.setPixmap(pm)
         brand.addWidget(logo)
-        brand.addWidget(label("herro", "Wordmark"))
+        brand.addWidget(label("Herro", "Wordmark"))
         brand.addStretch()
         sl.addLayout(brand)
-        sl.addSpacing(18)
+        sl.addSpacing(10)
 
         self.stack = QStackedWidget()
         self.home = HomePage(app)
-        self.dictionary = DictionaryPage(app)
-        self.settings = SettingsPage(app)
+        self._pages = {0: self.home}
         self.nav = QButtonGroup(self)
-        for i, (name, page) in enumerate([("Home", self.home), ("Dictionary", self.dictionary), ("Settings", self.settings)]):
+        for i, name in enumerate(("Home", "Dictionary", "Settings", "Writing", "Snippets", "Scratchpad", "Accuracy")):
+            page = self.home if i == 0 else QWidget()
             b = button(name, "NavButton")
+            b.setIcon(navigation_icon(name, colors))
+            b.setIconSize(QSize(20, 20))
             b.setCheckable(True)
             b.clicked.connect(lambda _=False, i=i: self.show_page(i))
             self.nav.addButton(b, i)
-            sl.addWidget(b)
+            if i != 2:
+                sl.addWidget(b)
             self.stack.addWidget(page)
+            scroll = page.findChild(QScrollArea)
+            body_layout = scroll.widget().layout() if scroll else page.layout()
+            if body_layout:
+                body_layout.setContentsMargins(40, 40, 40, 24)
         sl.addStretch()
+        footer = QHBoxLayout()
+        footer.setSpacing(4)
+        footer.addWidget(self.nav.button(2), 1)
+        self.theme_toggle = button('', 'ThemeToggle', self.toggle_appearance)
+        self.theme_toggle.setFixedSize(36, 36)
+        self.theme_toggle.setIconSize(QSize(20, 20))
+        self.theme_toggle.setCheckable(True)
+        footer.addWidget(self.theme_toggle)
+        sl.addLayout(footer)
         self.status = label("", "Status", wrap=True)
         sl.addWidget(self.status)
 
         h.addWidget(side)
-        h.addWidget(self.stack, 1)
+        content = QFrame()
+        content.setObjectName('ContentPanel')
+        content_layout = QVBoxLayout(content)
+        content_layout.setContentsMargins(1, 1, 1, 1)
+        content_layout.addWidget(self.stack)
+        h.addWidget(content, 1)
+        h.setContentsMargins(0, 0, 8, 8)
         self.setCentralWidget(root)
+        self.refresh_appearance()
         self.show_page(0)
 
+    def refresh_appearance(self):
+        dark = palette()['bg'] == DARK['bg']
+        action = 'Switch to light mode' if dark else 'Switch to dark mode'
+        self.theme_toggle.setIcon(navigation_icon('Sun' if dark else 'Moon'))
+        self.theme_toggle.setChecked(dark)
+        self.theme_toggle.setToolTip(action)
+        self.theme_toggle.setAccessibleName(action)
+
+    def toggle_appearance(self):
+        mode = 'light' if palette()['bg'] == DARK['bg'] else 'dark'
+        result = self.app.update_settings(appearance=mode)
+        if hasattr(result, 'add_done_callback'):
+            self.theme_toggle.setEnabled(False)
+            result.add_done_callback(lambda _: self.theme_toggle.setEnabled(True))
+
+    def _page(self, index):
+        if index not in self._pages:
+            if index == 1:
+                page = DictionaryPage(self.app)
+            elif index == 2:
+                page = SettingsPage(self.app)
+            elif index == 6:
+                from .accuracy_ui import AccuracyPage
+                page = AccuracyPage(self.app)
+            else:
+                from .writing_ui import WritingPage, SnippetsPage, ScratchpadPage
+                page = {3: WritingPage, 4: SnippetsPage, 5: ScratchpadPage}[index](self.app)
+            scroll = page.findChild(QScrollArea)
+            body_layout = scroll.widget().layout() if scroll else page.layout()
+            if body_layout:
+                body_layout.setContentsMargins(40, 40, 40, 24)
+            placeholder = self.stack.widget(index)
+            self.stack.removeWidget(placeholder)
+            self.stack.insertWidget(index, page)
+            placeholder.deleteLater()
+            self._pages[index] = page
+        return self._pages[index]
+
+    dictionary = property(lambda self: self._page(1))
+    settings = property(lambda self: self._page(2))
+    writing = property(lambda self: self._page(3))
+    snippets = property(lambda self: self._page(4))
+    scratchpad = property(lambda self: self._page(5))
+    accuracy = property(lambda self: self._page(6))
+
     def show_page(self, i: int) -> None:
+        self._page(i)
         self.nav.button(i).setChecked(True)
         self.stack.setCurrentIndex(i)
         self.stack.currentWidget().refresh()
 
+    def changeEvent(self, event) -> None:
+        super().changeEvent(event)
+        if event.type() in (QEvent.Type.StyleChange, QEvent.Type.PaletteChange,
+                            QEvent.Type.ApplicationPaletteChange) and hasattr(self, 'nav'):
+            colors = {'ink': self.palette().color(QPalette.ColorRole.WindowText).name()}
+            for nav_button in self.nav.buttons():
+                nav_button.setIcon(navigation_icon(nav_button.text(), colors))
+            if hasattr(self, 'theme_toggle'):
+                self.refresh_appearance()
+
     def set_status(self, text: str) -> None:
         self.status.setText(f"● {text}")
-        self.settings.model_info.setText(f"Status: {text}")
+        if 2 in self._pages:
+            self.settings.model_info.setText(f"Status: {text}")
 
     def refresh_current(self) -> None:
         page = self.stack.currentWidget()
-        if page is not self.settings:  # don't rebuild the form while it's being edited
+        if self.stack.currentIndex() not in (2, 3, 5):
             page.refresh()
 
     def closeEvent(self, event) -> None:

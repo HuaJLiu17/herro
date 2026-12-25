@@ -72,27 +72,44 @@ def _send_ctrl_end() -> None:
         _kb.release(Key.end)
 
 
+_saved_clipboard: QMimeData | None = None
+_paste_gen: int = 0
+
+
 def paste(text: str, restore_clipboard: bool = True, caret_to_end: bool = False) -> None:
     """Must be called on the Qt main thread.
 
     caret_to_end: Herro just focused this field itself, so move the caret to the end first; a newly
     focused field often has all its text selected, and pasting would replace it.
     """
+    global _saved_clipboard, _paste_gen
     if caret_to_end:
         _send_ctrl_end()
     clipboard = QGuiApplication.clipboard()
-    saved = _copy(clipboard.mimeData()) if restore_clipboard else None
+    _paste_gen += 1
+    gen = _paste_gen
+    if restore_clipboard:
+        fresh = _copy(clipboard.mimeData())
+        if fresh is not None:
+            _saved_clipboard = fresh
+    else:
+        _saved_clipboard = None
     md = QMimeData()
     md.setText(text)
     md.setData(_EXCLUDE, QByteArray())
     clipboard.setMimeData(md)
     QTimer.singleShot(60 if caret_to_end else 40, _send_ctrl_v)
-    if saved is not None:
+    if _saved_clipboard is not None:
 
         def restore():
+            global _saved_clipboard
+            # If another dictation pasted since this timer was scheduled, let the latest timer restore.
+            if gen != _paste_gen:
+                return
+            saved, _saved_clipboard = _saved_clipboard, None
             # Only restore if the clipboard still holds the text we put there.
             # If the user copied something new in the meantime, don't clobber it.
-            if clipboard.text() != text:
+            if saved is None or clipboard.text() != text:
                 return
             if saved.formats():
                 clipboard.setMimeData(saved)
@@ -100,3 +117,4 @@ def paste(text: str, restore_clipboard: bool = True, caret_to_end: bool = False)
                 clipboard.clear()
 
         QTimer.singleShot(600, restore)
+

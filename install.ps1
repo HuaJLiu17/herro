@@ -8,9 +8,10 @@ if (-not (Test-Path ".venv")) {
 }
 & .\.venv\Scripts\python.exe -m pip install --upgrade pip
 & .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+if ($LASTEXITCODE -ne 0) { throw 'Herro dependency installation failed.' }
 
-Write-Host "Downloading Parakeet TDT 0.6B v3 (ONNX) from Hugging Face..."
-& .\.venv\Scripts\python.exe -c "import onnx_asr; onnx_asr.load_model('nemo-parakeet-tdt-0.6b-v3'); onnx_asr.load_model('nemo-parakeet-tdt-0.6b-v3', quantization='int8')"
+Write-Host "Installing Bark 3.0 Pro for local English dictation (CPU runtime on AMD/Intel PCs)..."
+& (Join-Path $root 'tools\install_bark.ps1') -Backend cpu
 
 # Icon for the shortcut. Windows caches shortcut icons by file path, so the copy the shortcuts
 # point at is named after the icon's contents: a recolored icon gets a new name and shows up at once.

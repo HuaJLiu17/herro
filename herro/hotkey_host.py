@@ -169,11 +169,14 @@ class HotkeyClient:
         on_stop: Callable[[], None],
         on_cancel: Callable[[bool], None],
         on_lock: Callable[[], None],
+        on_status: Callable[[str], None] | None = None,
     ):
         self.on_start, self.on_stop, self.on_cancel, self.on_lock = on_start, on_stop, on_cancel, on_lock
+        self.on_status = on_status
         self.hotkey = Hotkey.parse(spec)
         self._enabled = True
         self._down = False
+        self._recording_active = False
         self._capture_cb: Callable[[tuple[int, ...], bool], None] | None = None
         self._proc: subprocess.Popen | None = None
         self._send_lock = threading.Lock()
@@ -199,6 +202,7 @@ class HotkeyClient:
         self._send(cmd="hotkey", spec=str(self.hotkey))
 
     def reset(self) -> None:
+        self._recording_active = False
         self._send(cmd="reset")
 
     def capture(self, callback: Callable[[tuple[int, ...], bool], None]) -> None:
@@ -262,24 +266,34 @@ class HotkeyClient:
                 log.exception("bad hotkey event %r", line)
         proc.wait()
         self._down = False
+        was_recording, self._recording_active = self._recording_active, False
         if self._quitting or proc is not self._proc:
             return
+        if was_recording:
+            self.on_cancel(True)
         now = time.monotonic()
-        self._crashes = [t for t in self._crashes if now - t < 60] + [now]
+        self._crashes = [t for t in self._crashes if now - t < 120] + [now]
         log.error("hotkey helper exited with %s", proc.returncode)
         if len(self._crashes) <= self.MAX_RESTARTS:
-            time.sleep(1)
-            self._spawn()
+            delay = min(16, 2 ** (len(self._crashes) - 1))
+            time.sleep(delay)
+            if not self._quitting:
+                self._spawn()
         else:
             log.error("hotkey helper keeps exiting; giving up")
+            if self.on_status:
+                self.on_status("Hotkey helper stopped — restart Herro")
 
     def _dispatch(self, msg: dict) -> None:
         ev = msg.get("ev")
         if ev == "start":
+            self._recording_active = True
             self.on_start()
         elif ev == "stop":
+            self._recording_active = False
             self.on_stop()
         elif ev == "cancel":
+            self._recording_active = False
             self.on_cancel(msg["quiet"])
         elif ev == "lock":
             self.on_lock()
@@ -299,3 +313,4 @@ class HotkeyClient:
 
 if __name__ == "__main__":
     sys.exit(main())
+

@@ -1,0 +1,4742 @@
+[
+  {
+    "op": "classify",
+    "args": {
+      "app": "chrome",
+      "title": "Budget",
+      "address": ""
+    },
+    "expected": [
+      "",
+      "other"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "chrome",
+      "title": "Budget",
+      "address": "mail.google.com/mail/u/0"
+    },
+    "expected": [
+      "gmail",
+      "email"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "chrome",
+      "title": "Budget",
+      "address": "example.com/mail.google.com"
+    },
+    "expected": [
+      "",
+      "other"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "chrome",
+      "title": "Budget",
+      "address": "https://USER:pw@MAIL.GOOGLE.COM:443/mail?x=1"
+    },
+    "expected": [
+      "gmail",
+      "email"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "chrome",
+      "title": "Budget",
+      "address": "docs.google.com/document/abc"
+    },
+    "expected": [
+      "google_docs",
+      "document"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "chrome",
+      "title": "Budget",
+      "address": "docs.google.com/spreadsheets/abc"
+    },
+    "expected": [
+      "",
+      "other"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "chrome",
+      "title": "Budget",
+      "address": "mail.google.com.evil.example"
+    },
+    "expected": [
+      "",
+      "other"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "chrome",
+      "title": "Budget",
+      "address": "slack.com"
+    },
+    "expected": [
+      "slack",
+      "work_chat"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "Chrome",
+      "title": "Gmail inbox",
+      "address": ""
+    },
+    "expected": [
+      "gmail",
+      "email"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "Chrome",
+      "title": "Gmail inbox",
+      "address": "mail.google.com/mail/u/0"
+    },
+    "expected": [
+      "gmail",
+      "email"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "Chrome",
+      "title": "Gmail inbox",
+      "address": "example.com/mail.google.com"
+    },
+    "expected": [
+      "",
+      "other"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "Chrome",
+      "title": "Gmail inbox",
+      "address": "https://USER:pw@MAIL.GOOGLE.COM:443/mail?x=1"
+    },
+    "expected": [
+      "gmail",
+      "email"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "Chrome",
+      "title": "Gmail inbox",
+      "address": "docs.google.com/document/abc"
+    },
+    "expected": [
+      "google_docs",
+      "document"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "Chrome",
+      "title": "Gmail inbox",
+      "address": "docs.google.com/spreadsheets/abc"
+    },
+    "expected": [
+      "",
+      "other"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "Chrome",
+      "title": "Gmail inbox",
+      "address": "mail.google.com.evil.example"
+    },
+    "expected": [
+      "",
+      "other"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "Chrome",
+      "title": "Gmail inbox",
+      "address": "slack.com"
+    },
+    "expected": [
+      "slack",
+      "work_chat"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "ms-teams",
+      "title": "",
+      "address": ""
+    },
+    "expected": [
+      "",
+      "work_chat"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "ms-teams",
+      "title": "",
+      "address": "mail.google.com/mail/u/0"
+    },
+    "expected": [
+      "gmail",
+      "email"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "ms-teams",
+      "title": "",
+      "address": "example.com/mail.google.com"
+    },
+    "expected": [
+      "",
+      "work_chat"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "ms-teams",
+      "title": "",
+      "address": "https://USER:pw@MAIL.GOOGLE.COM:443/mail?x=1"
+    },
+    "expected": [
+      "gmail",
+      "email"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "ms-teams",
+      "title": "",
+      "address": "docs.google.com/document/abc"
+    },
+    "expected": [
+      "google_docs",
+      "work_chat"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "ms-teams",
+      "title": "",
+      "address": "docs.google.com/spreadsheets/abc"
+    },
+    "expected": [
+      "",
+      "work_chat"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "ms-teams",
+      "title": "",
+      "address": "mail.google.com.evil.example"
+    },
+    "expected": [
+      "",
+      "work_chat"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "ms-teams",
+      "title": "",
+      "address": "slack.com"
+    },
+    "expected": [
+      "slack",
+      "work_chat"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "outlook",
+      "title": "Inbox",
+      "address": ""
+    },
+    "expected": [
+      "",
+      "email"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "outlook",
+      "title": "Inbox",
+      "address": "mail.google.com/mail/u/0"
+    },
+    "expected": [
+      "gmail",
+      "email"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "outlook",
+      "title": "Inbox",
+      "address": "example.com/mail.google.com"
+    },
+    "expected": [
+      "",
+      "email"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "outlook",
+      "title": "Inbox",
+      "address": "https://USER:pw@MAIL.GOOGLE.COM:443/mail?x=1"
+    },
+    "expected": [
+      "gmail",
+      "email"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "outlook",
+      "title": "Inbox",
+      "address": "docs.google.com/document/abc"
+    },
+    "expected": [
+      "google_docs",
+      "email"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "outlook",
+      "title": "Inbox",
+      "address": "docs.google.com/spreadsheets/abc"
+    },
+    "expected": [
+      "",
+      "email"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "outlook",
+      "title": "Inbox",
+      "address": "mail.google.com.evil.example"
+    },
+    "expected": [
+      "",
+      "email"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "outlook",
+      "title": "Inbox",
+      "address": "slack.com"
+    },
+    "expected": [
+      "slack",
+      "email"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "code",
+      "title": "source",
+      "address": ""
+    },
+    "expected": [
+      "",
+      "document"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "code",
+      "title": "source",
+      "address": "mail.google.com/mail/u/0"
+    },
+    "expected": [
+      "gmail",
+      "email"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "code",
+      "title": "source",
+      "address": "example.com/mail.google.com"
+    },
+    "expected": [
+      "",
+      "document"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "code",
+      "title": "source",
+      "address": "https://USER:pw@MAIL.GOOGLE.COM:443/mail?x=1"
+    },
+    "expected": [
+      "gmail",
+      "email"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "code",
+      "title": "source",
+      "address": "docs.google.com/document/abc"
+    },
+    "expected": [
+      "google_docs",
+      "document"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "code",
+      "title": "source",
+      "address": "docs.google.com/spreadsheets/abc"
+    },
+    "expected": [
+      "",
+      "document"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "code",
+      "title": "source",
+      "address": "mail.google.com.evil.example"
+    },
+    "expected": [
+      "",
+      "document"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "code",
+      "title": "source",
+      "address": "slack.com"
+    },
+    "expected": [
+      "slack",
+      "work_chat"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "discord",
+      "title": "Chat",
+      "address": ""
+    },
+    "expected": [
+      "",
+      "personal_chat"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "discord",
+      "title": "Chat",
+      "address": "mail.google.com/mail/u/0"
+    },
+    "expected": [
+      "gmail",
+      "email"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "discord",
+      "title": "Chat",
+      "address": "example.com/mail.google.com"
+    },
+    "expected": [
+      "",
+      "personal_chat"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "discord",
+      "title": "Chat",
+      "address": "https://USER:pw@MAIL.GOOGLE.COM:443/mail?x=1"
+    },
+    "expected": [
+      "gmail",
+      "email"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "discord",
+      "title": "Chat",
+      "address": "docs.google.com/document/abc"
+    },
+    "expected": [
+      "google_docs",
+      "personal_chat"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "discord",
+      "title": "Chat",
+      "address": "docs.google.com/spreadsheets/abc"
+    },
+    "expected": [
+      "",
+      "personal_chat"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "discord",
+      "title": "Chat",
+      "address": "mail.google.com.evil.example"
+    },
+    "expected": [
+      "",
+      "personal_chat"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "discord",
+      "title": "Chat",
+      "address": "slack.com"
+    },
+    "expected": [
+      "slack",
+      "work_chat"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "Straße",
+      "title": "",
+      "address": ""
+    },
+    "expected": [
+      "",
+      "other"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "Straße",
+      "title": "",
+      "address": "mail.google.com/mail/u/0"
+    },
+    "expected": [
+      "gmail",
+      "email"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "Straße",
+      "title": "",
+      "address": "example.com/mail.google.com"
+    },
+    "expected": [
+      "",
+      "other"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "Straße",
+      "title": "",
+      "address": "https://USER:pw@MAIL.GOOGLE.COM:443/mail?x=1"
+    },
+    "expected": [
+      "gmail",
+      "email"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "Straße",
+      "title": "",
+      "address": "docs.google.com/document/abc"
+    },
+    "expected": [
+      "google_docs",
+      "document"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "Straße",
+      "title": "",
+      "address": "docs.google.com/spreadsheets/abc"
+    },
+    "expected": [
+      "",
+      "other"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "Straße",
+      "title": "",
+      "address": "mail.google.com.evil.example"
+    },
+    "expected": [
+      "",
+      "other"
+    ]
+  },
+  {
+    "op": "classify",
+    "args": {
+      "app": "Straße",
+      "title": "",
+      "address": "slack.com"
+    },
+    "expected": [
+      "slack",
+      "work_chat"
+    ]
+  },
+  {
+    "op": "scope",
+    "args": {},
+    "expected": "unknown_app"
+  },
+  {
+    "op": "scope",
+    "args": {
+      "app": "EDITOR"
+    },
+    "expected": "editor"
+  },
+  {
+    "op": "scope",
+    "args": {
+      "app": "Straße"
+    },
+    "expected": "strasse"
+  },
+  {
+    "op": "scope",
+    "args": {
+      "app": "chrome",
+      "site": "gmail"
+    },
+    "expected": "gmail"
+  },
+  {
+    "op": "style",
+    "args": {
+      "settings": {
+        "hotkey": "163",
+        "device": "gpu",
+        "speech_model": "bark_pro",
+        "speech_language": "auto",
+        "ai_editing": false,
+        "ai_context": true,
+        "writing_style": "natural",
+        "writing_instructions": "",
+        "writing_sample": "",
+        "app_styles": {
+          "chrome": "natural",
+          "category:email": "verbatim",
+          "site:gmail": "natural",
+          "chrome|gmail": "verbatim"
+        },
+        "custom_transforms": {},
+        "command_hotkey": "",
+        "ai_timeout": 18,
+        "auto_paste": true,
+        "learn_corrections": true,
+        "learning_countdown": 10,
+        "richer_context": true,
+        "preload_rewriter": false,
+        "writer_idle_minutes": 10,
+        "writer_gpu_gb": 10,
+        "quick_shortcuts": {
+          "restore": "17+18+8"
+        },
+        "microphone": "",
+        "remove_fillers": true,
+        "trailing_space": true,
+        "sounds": true,
+        "restore_clipboard": true,
+        "keep_mic_warm": true,
+        "mute_audio": true,
+        "match_context": true,
+        "smart_target": true,
+        "launch_at_login": false
+      },
+      "app": "chrome",
+      "title": "Gmail inbox",
+      "site": "",
+      "category": ""
+    },
+    "expected": "verbatim"
+  },
+  {
+    "op": "style",
+    "args": {
+      "settings": {
+        "hotkey": "163",
+        "device": "gpu",
+        "speech_model": "bark_pro",
+        "speech_language": "auto",
+        "ai_editing": false,
+        "ai_context": true,
+        "writing_style": "natural",
+        "writing_instructions": "",
+        "writing_sample": "",
+        "app_styles": {
+          "chrome": "natural",
+          "category:email": "verbatim",
+          "site:gmail": "natural",
+          "chrome|gmail": "verbatim"
+        },
+        "custom_transforms": {},
+        "command_hotkey": "",
+        "ai_timeout": 18,
+        "auto_paste": true,
+        "learn_corrections": true,
+        "learning_countdown": 10,
+        "richer_context": true,
+        "preload_rewriter": false,
+        "writer_idle_minutes": 10,
+        "writer_gpu_gb": 10,
+        "quick_shortcuts": {
+          "restore": "17+18+8"
+        },
+        "microphone": "",
+        "remove_fillers": true,
+        "trailing_space": true,
+        "sounds": true,
+        "restore_clipboard": true,
+        "keep_mic_warm": true,
+        "mute_audio": true,
+        "match_context": true,
+        "smart_target": true,
+        "launch_at_login": false
+      },
+      "app": "outlook",
+      "title": "",
+      "site": "",
+      "category": ""
+    },
+    "expected": "verbatim"
+  },
+  {
+    "op": "style",
+    "args": {
+      "settings": {
+        "hotkey": "163",
+        "device": "gpu",
+        "speech_model": "bark_pro",
+        "speech_language": "auto",
+        "ai_editing": false,
+        "ai_context": true,
+        "writing_style": "natural",
+        "writing_instructions": "",
+        "writing_sample": "",
+        "app_styles": {
+          "chrome": "natural",
+          "category:email": "verbatim",
+          "site:gmail": "natural",
+          "chrome|gmail": "verbatim"
+        },
+        "custom_transforms": {},
+        "command_hotkey": "",
+        "ai_timeout": 18,
+        "auto_paste": true,
+        "learn_corrections": true,
+        "learning_countdown": 10,
+        "richer_context": true,
+        "preload_rewriter": false,
+        "writer_idle_minutes": 10,
+        "writer_gpu_gb": 10,
+        "quick_shortcuts": {
+          "restore": "17+18+8"
+        },
+        "microphone": "",
+        "remove_fillers": true,
+        "trailing_space": true,
+        "sounds": true,
+        "restore_clipboard": true,
+        "keep_mic_warm": true,
+        "mute_audio": true,
+        "match_context": true,
+        "smart_target": true,
+        "launch_at_login": false
+      },
+      "app": "chrome",
+      "title": "Budget",
+      "site": "gmail",
+      "category": "email"
+    },
+    "expected": "natural"
+  },
+  {
+    "op": "style",
+    "args": {
+      "settings": {
+        "hotkey": "163",
+        "device": "gpu",
+        "speech_model": "bark_pro",
+        "speech_language": "auto",
+        "ai_editing": false,
+        "ai_context": true,
+        "writing_style": "natural",
+        "writing_instructions": "",
+        "writing_sample": "",
+        "app_styles": {
+          "chrome": "natural",
+          "category:email": "verbatim",
+          "site:gmail": "natural",
+          "chrome|gmail": "verbatim"
+        },
+        "custom_transforms": {},
+        "command_hotkey": "",
+        "ai_timeout": 18,
+        "auto_paste": true,
+        "learn_corrections": true,
+        "learning_countdown": 10,
+        "richer_context": true,
+        "preload_rewriter": false,
+        "writer_idle_minutes": 10,
+        "writer_gpu_gb": 10,
+        "quick_shortcuts": {
+          "restore": "17+18+8"
+        },
+        "microphone": "",
+        "remove_fillers": true,
+        "trailing_space": true,
+        "sounds": true,
+        "restore_clipboard": true,
+        "keep_mic_warm": true,
+        "mute_audio": true,
+        "match_context": true,
+        "smart_target": true,
+        "launch_at_login": false
+      },
+      "app": "Chrome",
+      "title": "Chat",
+      "site": "",
+      "category": ""
+    },
+    "expected": "natural"
+  },
+  {
+    "op": "style",
+    "args": {
+      "settings": {
+        "hotkey": "163",
+        "device": "gpu",
+        "speech_model": "bark_pro",
+        "speech_language": "auto",
+        "ai_editing": false,
+        "ai_context": true,
+        "writing_style": "natural",
+        "writing_instructions": "",
+        "writing_sample": "",
+        "app_styles": {
+          "chrome": "natural",
+          "category:email": "verbatim",
+          "site:gmail": "natural",
+          "chrome|gmail": "verbatim"
+        },
+        "custom_transforms": {},
+        "command_hotkey": "",
+        "ai_timeout": 18,
+        "auto_paste": true,
+        "learn_corrections": true,
+        "learning_countdown": 10,
+        "richer_context": true,
+        "preload_rewriter": false,
+        "writer_idle_minutes": 10,
+        "writer_gpu_gb": 10,
+        "quick_shortcuts": {
+          "restore": "17+18+8"
+        },
+        "microphone": "",
+        "remove_fillers": true,
+        "trailing_space": true,
+        "sounds": true,
+        "restore_clipboard": true,
+        "keep_mic_warm": true,
+        "mute_audio": true,
+        "match_context": true,
+        "smart_target": true,
+        "launch_at_login": false
+      },
+      "app": "editor",
+      "title": "",
+      "site": "",
+      "category": ""
+    },
+    "expected": "natural"
+  },
+  {
+    "op": "spoken",
+    "args": {
+      "text": "First inspect pump. Second call vendor."
+    },
+    "expected": "• inspect pump\n• call vendor"
+  },
+  {
+    "op": "spoken",
+    "args": {
+      "text": "Three things: first inspect pump, second call vendor, third close ticket."
+    },
+    "expected": "Three things:\n• inspect pump\n• call vendor\n• close ticket"
+  },
+  {
+    "op": "spoken",
+    "args": {
+      "text": "I was first in line, second place matters."
+    },
+    "expected": "I was first in line, second place matters."
+  },
+  {
+    "op": "spoken",
+    "args": {
+      "text": "We should say new paragraph here."
+    },
+    "expected": "We should say new paragraph here."
+  },
+  {
+    "op": "spoken",
+    "args": {
+      "text": "One new paragraph two new line three"
+    },
+    "expected": "One\n\ntwo\nthree"
+  },
+  {
+    "op": "spoken",
+    "args": {
+      "text": "January12 th"
+    },
+    "expected": "January 12th"
+  },
+  {
+    "op": "spoken",
+    "args": {
+      "text": "January12 hello"
+    },
+    "expected": "January 12hello"
+  },
+  {
+    "op": "spoken",
+    "args": {
+      "text": "Set it to 5, actually 6."
+    },
+    "expected": "Set it to 6."
+  },
+  {
+    "op": "spoken",
+    "args": {
+      "text": "Book Tuesday, no, make that Thursday."
+    },
+    "expected": "Book Thursday."
+  },
+  {
+    "op": "spoken",
+    "args": {
+      "text": "First inspect. Second call. First repeat."
+    },
+    "expected": "First inspect. Second call. First repeat."
+  },
+  {
+    "op": "spoken",
+    "args": {
+      "text": "first́ inspect second call"
+    },
+    "expected": "• ́ inspect\n• call"
+  },
+  {
+    "op": "spoken",
+    "args": {
+      "text": " A new paragraph B. "
+    },
+    "expected": "A\n\nB."
+  },
+  {
+    "op": "spoken",
+    "args": {
+      "text": "Visit https://example.com/a?x=1 and email a@example.com."
+    },
+    "expected": "Visit https://example.com/a?x=1 and email a@example.com."
+  },
+  {
+    "op": "detail",
+    "args": {
+      "source": "Check unit 12 and unit 14.",
+      "candidate": "Check unit 12.",
+      "corrections": true,
+      "vocabulary": [
+        "Jev"
+      ]
+    },
+    "expected": "A quantity or date was added, removed or changed"
+  },
+  {
+    "op": "detail",
+    "args": {
+      "source": "Check unit 12 and unit 14.",
+      "candidate": "Check unit 12.",
+      "corrections": false,
+      "vocabulary": [
+        "Jev"
+      ]
+    },
+    "expected": "A quantity or date was added, removed or changed"
+  },
+  {
+    "op": "safe",
+    "args": {
+      "source": "Check unit 12 and unit 14.",
+      "candidate": "Check unit 12."
+    },
+    "expected": false
+  },
+  {
+    "op": "substantial",
+    "args": {
+      "source": "Check unit 12 and unit 14.",
+      "candidate": "Check unit 12."
+    },
+    "expected": true
+  },
+  {
+    "op": "detail",
+    "args": {
+      "source": "Do not approve the estimate. The pump is running.",
+      "candidate": "Approve the estimate. The pump is not running.",
+      "corrections": true,
+      "vocabulary": [
+        "Jev"
+      ]
+    },
+    "expected": "Negation changed its meaning"
+  },
+  {
+    "op": "detail",
+    "args": {
+      "source": "Do not approve the estimate. The pump is running.",
+      "candidate": "Approve the estimate. The pump is not running.",
+      "corrections": false,
+      "vocabulary": [
+        "Jev"
+      ]
+    },
+    "expected": "Negation changed its meaning"
+  },
+  {
+    "op": "safe",
+    "args": {
+      "source": "Do not approve the estimate. The pump is running.",
+      "candidate": "Approve the estimate. The pump is not running."
+    },
+    "expected": false
+  },
+  {
+    "op": "substantial",
+    "args": {
+      "source": "Do not approve the estimate. The pump is running.",
+      "candidate": "Approve the estimate. The pump is not running."
+    },
+    "expected": true
+  },
+  {
+    "op": "detail",
+    "args": {
+      "source": "Inspect the roof on Tuesday.",
+      "candidate": "Inspect the roof on Thursday.",
+      "corrections": true,
+      "vocabulary": [
+        "Jev"
+      ]
+    },
+    "expected": "A day or month was added, removed or changed"
+  },
+  {
+    "op": "detail",
+    "args": {
+      "source": "Inspect the roof on Tuesday.",
+      "candidate": "Inspect the roof on Thursday.",
+      "corrections": false,
+      "vocabulary": [
+        "Jev"
+      ]
+    },
+    "expected": "A day or month was added, removed or changed"
+  },
+  {
+    "op": "safe",
+    "args": {
+      "source": "Inspect the roof on Tuesday.",
+      "candidate": "Inspect the roof on Thursday."
+    },
+    "expected": false
+  },
+  {
+    "op": "substantial",
+    "args": {
+      "source": "Inspect the roof on Tuesday.",
+      "candidate": "Inspect the roof on Thursday."
+    },
+    "expected": true
+  },
+  {
+    "op": "detail",
+    "args": {
+      "source": "The cost is $12.50.",
+      "candidate": "The cost is $1250.",
+      "corrections": true,
+      "vocabulary": [
+        "Jev"
+      ]
+    },
+    "expected": "A quantity or date was added, removed or changed"
+  },
+  {
+    "op": "detail",
+    "args": {
+      "source": "The cost is $12.50.",
+      "candidate": "The cost is $1250.",
+      "corrections": false,
+      "vocabulary": [
+        "Jev"
+      ]
+    },
+    "expected": "A quantity or date was added, removed or changed"
+  },
+  {
+    "op": "safe",
+    "args": {
+      "source": "The cost is $12.50.",
+      "candidate": "The cost is $1250."
+    },
+    "expected": false
+  },
+  {
+    "op": "substantial",
+    "args": {
+      "source": "The cost is $12.50.",
+      "candidate": "The cost is $1250."
+    },
+    "expected": false
+  },
+  {
+    "op": "detail",
+    "args": {
+      "source": "Set it to 5, actually 6.",
+      "candidate": "Set it to 6.",
+      "corrections": true,
+      "vocabulary": [
+        "Jev"
+      ]
+    },
+    "expected": ""
+  },
+  {
+    "op": "detail",
+    "args": {
+      "source": "Set it to 5, actually 6.",
+      "candidate": "Set it to 6.",
+      "corrections": false,
+      "vocabulary": [
+        "Jev"
+      ]
+    },
+    "expected": "A quantity or date was added, removed or changed"
+  },
+  {
+    "op": "safe",
+    "args": {
+      "source": "Set it to 5, actually 6.",
+      "candidate": "Set it to 6."
+    },
+    "expected": true
+  },
+  {
+    "op": "substantial",
+    "args": {
+      "source": "Set it to 5, actually 6.",
+      "candidate": "Set it to 6."
+    },
+    "expected": false
+  },
+  {
+    "op": "detail",
+    "args": {
+      "source": "Book Tuesday, no, make that Thursday.",
+      "candidate": "Book Thursday.",
+      "corrections": true,
+      "vocabulary": [
+        "Jev"
+      ]
+    },
+    "expected": ""
+  },
+  {
+    "op": "detail",
+    "args": {
+      "source": "Book Tuesday, no, make that Thursday.",
+      "candidate": "Book Thursday.",
+      "corrections": false,
+      "vocabulary": [
+        "Jev"
+      ]
+    },
+    "expected": "A day or month was added, removed or changed"
+  },
+  {
+    "op": "safe",
+    "args": {
+      "source": "Book Tuesday, no, make that Thursday.",
+      "candidate": "Book Thursday."
+    },
+    "expected": true
+  },
+  {
+    "op": "substantial",
+    "args": {
+      "source": "Book Tuesday, no, make that Thursday.",
+      "candidate": "Book Thursday."
+    },
+    "expected": true
+  },
+  {
+    "op": "detail",
+    "args": {
+      "source": "Check the pump and call the vendor.",
+      "candidate": "1. Check the pump.\n2. Call the vendor.",
+      "corrections": true,
+      "vocabulary": [
+        "Jev"
+      ]
+    },
+    "expected": ""
+  },
+  {
+    "op": "detail",
+    "args": {
+      "source": "Check the pump and call the vendor.",
+      "candidate": "1. Check the pump.\n2. Call the vendor.",
+      "corrections": false,
+      "vocabulary": [
+        "Jev"
+      ]
+    },
+    "expected": ""
+  },
+  {
+    "op": "safe",
+    "args": {
+      "source": "Check the pump and call the vendor.",
+      "candidate": "1. Check the pump.\n2. Call the vendor."
+    },
+    "expected": true
+  },
+  {
+    "op": "substantial",
+    "args": {
+      "source": "Check the pump and call the vendor.",
+      "candidate": "1. Check the pump.\n2. Call the vendor."
+    },
+    "expected": true
+  },
+  {
+    "op": "detail",
+    "args": {
+      "source": "The case is intact.",
+      "candidate": "The case has no damage.",
+      "corrections": true,
+      "vocabulary": [
+        "Jev"
+      ]
+    },
+    "expected": ""
+  },
+  {
+    "op": "detail",
+    "args": {
+      "source": "The case is intact.",
+      "candidate": "The case has no damage.",
+      "corrections": false,
+      "vocabulary": [
+        "Jev"
+      ]
+    },
+    "expected": ""
+  },
+  {
+    "op": "safe",
+    "args": {
+      "source": "The case is intact.",
+      "candidate": "The case has no damage."
+    },
+    "expected": true
+  },
+  {
+    "op": "substantial",
+    "args": {
+      "source": "The case is intact.",
+      "candidate": "The case has no damage."
+    },
+    "expected": true
+  },
+  {
+    "op": "detail",
+    "args": {
+      "source": "Same text.",
+      "candidate": "Same text!",
+      "corrections": true,
+      "vocabulary": [
+        "Jev"
+      ]
+    },
+    "expected": ""
+  },
+  {
+    "op": "detail",
+    "args": {
+      "source": "Same text.",
+      "candidate": "Same text!",
+      "corrections": false,
+      "vocabulary": [
+        "Jev"
+      ]
+    },
+    "expected": ""
+  },
+  {
+    "op": "safe",
+    "args": {
+      "source": "Same text.",
+      "candidate": "Same text!"
+    },
+    "expected": true
+  },
+  {
+    "op": "substantial",
+    "args": {
+      "source": "Same text.",
+      "candidate": "Same text!"
+    },
+    "expected": false
+  },
+  {
+    "op": "detail",
+    "args": {
+      "source": "Ask Jev.",
+      "candidate": "Ask Jeff.",
+      "corrections": true,
+      "vocabulary": [
+        "Jev"
+      ]
+    },
+    "expected": "A dictionary name or phrase changed"
+  },
+  {
+    "op": "detail",
+    "args": {
+      "source": "Ask Jev.",
+      "candidate": "Ask Jeff.",
+      "corrections": false,
+      "vocabulary": [
+        "Jev"
+      ]
+    },
+    "expected": "A dictionary name or phrase changed"
+  },
+  {
+    "op": "safe",
+    "args": {
+      "source": "Ask Jev.",
+      "candidate": "Ask Jeff."
+    },
+    "expected": true
+  },
+  {
+    "op": "substantial",
+    "args": {
+      "source": "Ask Jev.",
+      "candidate": "Ask Jeff."
+    },
+    "expected": true
+  },
+  {
+    "op": "detail",
+    "args": {
+      "source": "Visit https://example.com/a.",
+      "candidate": "Visit https://example.com/b.",
+      "corrections": true,
+      "vocabulary": [
+        "Jev"
+      ]
+    },
+    "expected": "A link or email address changed"
+  },
+  {
+    "op": "detail",
+    "args": {
+      "source": "Visit https://example.com/a.",
+      "candidate": "Visit https://example.com/b.",
+      "corrections": false,
+      "vocabulary": [
+        "Jev"
+      ]
+    },
+    "expected": "A link or email address changed"
+  },
+  {
+    "op": "safe",
+    "args": {
+      "source": "Visit https://example.com/a.",
+      "candidate": "Visit https://example.com/b."
+    },
+    "expected": false
+  },
+  {
+    "op": "substantial",
+    "args": {
+      "source": "Visit https://example.com/a.",
+      "candidate": "Visit https://example.com/b."
+    },
+    "expected": false
+  },
+  {
+    "op": "detail",
+    "args": {
+      "source": "Do not change.",
+      "candidate": "Do not change.",
+      "corrections": true,
+      "vocabulary": [
+        "Jev"
+      ]
+    },
+    "expected": ""
+  },
+  {
+    "op": "detail",
+    "args": {
+      "source": "Do not change.",
+      "candidate": "Do not change.",
+      "corrections": false,
+      "vocabulary": [
+        "Jev"
+      ]
+    },
+    "expected": ""
+  },
+  {
+    "op": "safe",
+    "args": {
+      "source": "Do not change.",
+      "candidate": "Do not change."
+    },
+    "expected": true
+  },
+  {
+    "op": "substantial",
+    "args": {
+      "source": "Do not change.",
+      "candidate": "Do not change."
+    },
+    "expected": false
+  },
+  {
+    "op": "detail",
+    "args": {
+      "source": "",
+      "candidate": "",
+      "corrections": true,
+      "vocabulary": [
+        "Jev"
+      ]
+    },
+    "expected": ""
+  },
+  {
+    "op": "detail",
+    "args": {
+      "source": "",
+      "candidate": "",
+      "corrections": false,
+      "vocabulary": [
+        "Jev"
+      ]
+    },
+    "expected": ""
+  },
+  {
+    "op": "safe",
+    "args": {
+      "source": "",
+      "candidate": ""
+    },
+    "expected": false
+  },
+  {
+    "op": "substantial",
+    "args": {
+      "source": "",
+      "candidate": ""
+    },
+    "expected": false
+  },
+  {
+    "op": "detail",
+    "args": {
+      "source": "Hello Straße.",
+      "candidate": "Hello STRASSE.",
+      "corrections": true,
+      "vocabulary": [
+        "Jev"
+      ]
+    },
+    "expected": ""
+  },
+  {
+    "op": "detail",
+    "args": {
+      "source": "Hello Straße.",
+      "candidate": "Hello STRASSE.",
+      "corrections": false,
+      "vocabulary": [
+        "Jev"
+      ]
+    },
+    "expected": ""
+  },
+  {
+    "op": "safe",
+    "args": {
+      "source": "Hello Straße.",
+      "candidate": "Hello STRASSE."
+    },
+    "expected": true
+  },
+  {
+    "op": "substantial",
+    "args": {
+      "source": "Hello Straße.",
+      "candidate": "Hello STRASSE."
+    },
+    "expected": false
+  },
+  {
+    "op": "name",
+    "args": {
+      "source": "Tell Jeff to review it.",
+      "candidate": "Tell Jev to review it.",
+      "reference": "Jev reviews the video."
+    },
+    "expected": true
+  },
+  {
+    "op": "name",
+    "args": {
+      "source": "Tell Jeff to review it.",
+      "candidate": "Tell Jev to approve it.",
+      "reference": "Jev reviews the video."
+    },
+    "expected": false
+  },
+  {
+    "op": "name",
+    "args": {
+      "source": "Pay Jeff.",
+      "candidate": "Say Jeff.",
+      "reference": "Say Jeff."
+    },
+    "expected": false
+  },
+  {
+    "op": "name",
+    "args": {
+      "source": "Ask Ruber.",
+      "candidate": "Ask Rupert.",
+      "reference": "Rupert inspects it."
+    },
+    "expected": true
+  },
+  {
+    "op": "process",
+    "args": {
+      "raw": "Um, use my signature",
+      "settings": {
+        "hotkey": "163",
+        "device": "gpu",
+        "speech_model": "bark_pro",
+        "speech_language": "auto",
+        "ai_editing": false,
+        "ai_context": true,
+        "writing_style": "natural",
+        "writing_instructions": "",
+        "writing_sample": "",
+        "app_styles": {},
+        "custom_transforms": {},
+        "command_hotkey": "",
+        "ai_timeout": 18,
+        "auto_paste": true,
+        "learn_corrections": true,
+        "learning_countdown": 10,
+        "richer_context": true,
+        "preload_rewriter": false,
+        "writer_idle_minutes": 10,
+        "writer_gpu_gb": 10,
+        "quick_shortcuts": {
+          "restore": "17+18+8"
+        },
+        "microphone": "",
+        "remove_fillers": true,
+        "trailing_space": true,
+        "sounds": true,
+        "restore_clipboard": true,
+        "keep_mic_warm": true,
+        "mute_audio": true,
+        "match_context": true,
+        "smart_target": true,
+        "launch_at_login": false
+      },
+      "entries": [
+        {
+          "id": 1,
+          "word": "Claude Code",
+          "sounds_like": [
+            "cloud code"
+          ]
+        },
+        {
+          "id": 2,
+          "word": "Jev",
+          "sounds_like": [
+            "jeff"
+          ]
+        }
+      ],
+      "snippets": [
+        {
+          "id": 1,
+          "trigger": "my signature",
+          "text": "Hua\nFacilities"
+        },
+        {
+          "id": 2,
+          "trigger": "ticket signoff",
+          "text": "Thanks,\nTeam"
+        }
+      ],
+      "context": {
+        "before": "",
+        "after": "",
+        "selected": "",
+        "app": "editor",
+        "title": "",
+        "hwnd": 0,
+        "focus_id": [],
+        "protected": false,
+        "site": "",
+        "category": "other",
+        "visible": ""
+      },
+      "speech": null
+    },
+    "expected": {
+      "text": "Use Hua\nFacilities",
+      "source": "Use my signature",
+      "edited": true,
+      "seconds": 0,
+      "warning": "",
+      "style": "natural"
+    }
+  },
+  {
+    "op": "process",
+    "args": {
+      "raw": "Um, use my signature",
+      "settings": {
+        "hotkey": "163",
+        "device": "gpu",
+        "speech_model": "bark_pro",
+        "speech_language": "auto",
+        "ai_editing": false,
+        "ai_context": true,
+        "writing_style": "verbatim",
+        "writing_instructions": "",
+        "writing_sample": "",
+        "app_styles": {},
+        "custom_transforms": {},
+        "command_hotkey": "",
+        "ai_timeout": 18,
+        "auto_paste": true,
+        "learn_corrections": true,
+        "learning_countdown": 10,
+        "richer_context": true,
+        "preload_rewriter": false,
+        "writer_idle_minutes": 10,
+        "writer_gpu_gb": 10,
+        "quick_shortcuts": {
+          "restore": "17+18+8"
+        },
+        "microphone": "",
+        "remove_fillers": true,
+        "trailing_space": true,
+        "sounds": true,
+        "restore_clipboard": true,
+        "keep_mic_warm": true,
+        "mute_audio": true,
+        "match_context": true,
+        "smart_target": true,
+        "launch_at_login": false
+      },
+      "entries": [
+        {
+          "id": 1,
+          "word": "Claude Code",
+          "sounds_like": [
+            "cloud code"
+          ]
+        },
+        {
+          "id": 2,
+          "word": "Jev",
+          "sounds_like": [
+            "jeff"
+          ]
+        }
+      ],
+      "snippets": [
+        {
+          "id": 1,
+          "trigger": "my signature",
+          "text": "Hua\nFacilities"
+        },
+        {
+          "id": 2,
+          "trigger": "ticket signoff",
+          "text": "Thanks,\nTeam"
+        }
+      ],
+      "context": {
+        "before": "",
+        "after": "",
+        "selected": "",
+        "app": "editor",
+        "title": "",
+        "hwnd": 0,
+        "focus_id": [],
+        "protected": false,
+        "site": "",
+        "category": "other",
+        "visible": ""
+      },
+      "speech": null
+    },
+    "expected": {
+      "text": "Um, use my signature",
+      "source": "Um, use my signature",
+      "edited": false,
+      "seconds": 0,
+      "warning": "",
+      "style": "verbatim"
+    }
+  },
+  {
+    "op": "process",
+    "args": {
+      "raw": "Um, use my signature",
+      "settings": {
+        "hotkey": "163",
+        "device": "gpu",
+        "speech_model": "bark_pro",
+        "speech_language": "auto",
+        "ai_editing": false,
+        "ai_context": true,
+        "writing_style": "natural",
+        "writing_instructions": "",
+        "writing_sample": "",
+        "app_styles": {},
+        "custom_transforms": {},
+        "command_hotkey": "",
+        "ai_timeout": 18,
+        "auto_paste": true,
+        "learn_corrections": true,
+        "learning_countdown": 10,
+        "richer_context": true,
+        "preload_rewriter": false,
+        "writer_idle_minutes": 10,
+        "writer_gpu_gb": 10,
+        "quick_shortcuts": {
+          "restore": "17+18+8"
+        },
+        "microphone": "",
+        "remove_fillers": true,
+        "trailing_space": true,
+        "sounds": true,
+        "restore_clipboard": true,
+        "keep_mic_warm": true,
+        "mute_audio": true,
+        "match_context": true,
+        "smart_target": true,
+        "launch_at_login": false
+      },
+      "entries": [
+        {
+          "id": 1,
+          "word": "Claude Code",
+          "sounds_like": [
+            "cloud code"
+          ]
+        },
+        {
+          "id": 2,
+          "word": "Jev",
+          "sounds_like": [
+            "jeff"
+          ]
+        }
+      ],
+      "snippets": [
+        {
+          "id": 1,
+          "trigger": "my signature",
+          "text": "Hua\nFacilities"
+        },
+        {
+          "id": 2,
+          "trigger": "ticket signoff",
+          "text": "Thanks,\nTeam"
+        }
+      ],
+      "context": {
+        "before": "",
+        "after": "",
+        "selected": "",
+        "app": "editor",
+        "title": "",
+        "hwnd": 0,
+        "focus_id": [],
+        "protected": true,
+        "site": "",
+        "category": "other",
+        "visible": ""
+      },
+      "speech": null
+    },
+    "expected": {
+      "text": "Um, use my signature",
+      "source": "Um, use my signature",
+      "edited": false,
+      "seconds": 0,
+      "warning": "",
+      "style": "natural"
+    }
+  },
+  {
+    "op": "process",
+    "args": {
+      "raw": "Ask cloud code to review it.",
+      "settings": {
+        "hotkey": "163",
+        "device": "gpu",
+        "speech_model": "bark_pro",
+        "speech_language": "auto",
+        "ai_editing": false,
+        "ai_context": true,
+        "writing_style": "natural",
+        "writing_instructions": "",
+        "writing_sample": "",
+        "app_styles": {},
+        "custom_transforms": {},
+        "command_hotkey": "",
+        "ai_timeout": 18,
+        "auto_paste": true,
+        "learn_corrections": true,
+        "learning_countdown": 10,
+        "richer_context": true,
+        "preload_rewriter": false,
+        "writer_idle_minutes": 10,
+        "writer_gpu_gb": 10,
+        "quick_shortcuts": {
+          "restore": "17+18+8"
+        },
+        "microphone": "",
+        "remove_fillers": true,
+        "trailing_space": true,
+        "sounds": true,
+        "restore_clipboard": true,
+        "keep_mic_warm": true,
+        "mute_audio": true,
+        "match_context": true,
+        "smart_target": true,
+        "launch_at_login": false
+      },
+      "entries": [
+        {
+          "id": 1,
+          "word": "Claude Code",
+          "sounds_like": [
+            "cloud code"
+          ]
+        },
+        {
+          "id": 2,
+          "word": "Jev",
+          "sounds_like": [
+            "jeff"
+          ]
+        }
+      ],
+      "snippets": [
+        {
+          "id": 1,
+          "trigger": "my signature",
+          "text": "Hua\nFacilities"
+        },
+        {
+          "id": 2,
+          "trigger": "ticket signoff",
+          "text": "Thanks,\nTeam"
+        }
+      ],
+      "context": {
+        "before": "",
+        "after": "",
+        "selected": "",
+        "app": "editor",
+        "title": "",
+        "hwnd": 0,
+        "focus_id": [],
+        "protected": false,
+        "site": "",
+        "category": "other",
+        "visible": ""
+      },
+      "speech": null
+    },
+    "expected": {
+      "text": "Ask Claude Code to review it.",
+      "source": "Ask Claude Code to review it.",
+      "edited": false,
+      "seconds": 0,
+      "warning": "",
+      "style": "natural"
+    }
+  },
+  {
+    "op": "process",
+    "args": {
+      "raw": "Ask cloud code to review it.",
+      "settings": {
+        "hotkey": "163",
+        "device": "gpu",
+        "speech_model": "bark_pro",
+        "speech_language": "auto",
+        "ai_editing": false,
+        "ai_context": true,
+        "writing_style": "verbatim",
+        "writing_instructions": "",
+        "writing_sample": "",
+        "app_styles": {},
+        "custom_transforms": {},
+        "command_hotkey": "",
+        "ai_timeout": 18,
+        "auto_paste": true,
+        "learn_corrections": true,
+        "learning_countdown": 10,
+        "richer_context": true,
+        "preload_rewriter": false,
+        "writer_idle_minutes": 10,
+        "writer_gpu_gb": 10,
+        "quick_shortcuts": {
+          "restore": "17+18+8"
+        },
+        "microphone": "",
+        "remove_fillers": true,
+        "trailing_space": true,
+        "sounds": true,
+        "restore_clipboard": true,
+        "keep_mic_warm": true,
+        "mute_audio": true,
+        "match_context": true,
+        "smart_target": true,
+        "launch_at_login": false
+      },
+      "entries": [
+        {
+          "id": 1,
+          "word": "Claude Code",
+          "sounds_like": [
+            "cloud code"
+          ]
+        },
+        {
+          "id": 2,
+          "word": "Jev",
+          "sounds_like": [
+            "jeff"
+          ]
+        }
+      ],
+      "snippets": [
+        {
+          "id": 1,
+          "trigger": "my signature",
+          "text": "Hua\nFacilities"
+        },
+        {
+          "id": 2,
+          "trigger": "ticket signoff",
+          "text": "Thanks,\nTeam"
+        }
+      ],
+      "context": {
+        "before": "",
+        "after": "",
+        "selected": "",
+        "app": "editor",
+        "title": "",
+        "hwnd": 0,
+        "focus_id": [],
+        "protected": false,
+        "site": "",
+        "category": "other",
+        "visible": ""
+      },
+      "speech": null
+    },
+    "expected": {
+      "text": "Ask cloud code to review it.",
+      "source": "Ask cloud code to review it.",
+      "edited": false,
+      "seconds": 0,
+      "warning": "",
+      "style": "verbatim"
+    }
+  },
+  {
+    "op": "process",
+    "args": {
+      "raw": "Ask cloud code to review it.",
+      "settings": {
+        "hotkey": "163",
+        "device": "gpu",
+        "speech_model": "bark_pro",
+        "speech_language": "auto",
+        "ai_editing": false,
+        "ai_context": true,
+        "writing_style": "natural",
+        "writing_instructions": "",
+        "writing_sample": "",
+        "app_styles": {},
+        "custom_transforms": {},
+        "command_hotkey": "",
+        "ai_timeout": 18,
+        "auto_paste": true,
+        "learn_corrections": true,
+        "learning_countdown": 10,
+        "richer_context": true,
+        "preload_rewriter": false,
+        "writer_idle_minutes": 10,
+        "writer_gpu_gb": 10,
+        "quick_shortcuts": {
+          "restore": "17+18+8"
+        },
+        "microphone": "",
+        "remove_fillers": true,
+        "trailing_space": true,
+        "sounds": true,
+        "restore_clipboard": true,
+        "keep_mic_warm": true,
+        "mute_audio": true,
+        "match_context": true,
+        "smart_target": true,
+        "launch_at_login": false
+      },
+      "entries": [
+        {
+          "id": 1,
+          "word": "Claude Code",
+          "sounds_like": [
+            "cloud code"
+          ]
+        },
+        {
+          "id": 2,
+          "word": "Jev",
+          "sounds_like": [
+            "jeff"
+          ]
+        }
+      ],
+      "snippets": [
+        {
+          "id": 1,
+          "trigger": "my signature",
+          "text": "Hua\nFacilities"
+        },
+        {
+          "id": 2,
+          "trigger": "ticket signoff",
+          "text": "Thanks,\nTeam"
+        }
+      ],
+      "context": {
+        "before": "",
+        "after": "",
+        "selected": "",
+        "app": "editor",
+        "title": "",
+        "hwnd": 0,
+        "focus_id": [],
+        "protected": true,
+        "site": "",
+        "category": "other",
+        "visible": ""
+      },
+      "speech": null
+    },
+    "expected": {
+      "text": "Ask cloud code to review it.",
+      "source": "Ask cloud code to review it.",
+      "edited": false,
+      "seconds": 0,
+      "warning": "",
+      "style": "natural"
+    }
+  },
+  {
+    "op": "process",
+    "args": {
+      "raw": "Visit https://example.com/test",
+      "settings": {
+        "hotkey": "163",
+        "device": "gpu",
+        "speech_model": "bark_pro",
+        "speech_language": "auto",
+        "ai_editing": false,
+        "ai_context": true,
+        "writing_style": "natural",
+        "writing_instructions": "",
+        "writing_sample": "",
+        "app_styles": {},
+        "custom_transforms": {},
+        "command_hotkey": "",
+        "ai_timeout": 18,
+        "auto_paste": true,
+        "learn_corrections": true,
+        "learning_countdown": 10,
+        "richer_context": true,
+        "preload_rewriter": false,
+        "writer_idle_minutes": 10,
+        "writer_gpu_gb": 10,
+        "quick_shortcuts": {
+          "restore": "17+18+8"
+        },
+        "microphone": "",
+        "remove_fillers": true,
+        "trailing_space": true,
+        "sounds": true,
+        "restore_clipboard": true,
+        "keep_mic_warm": true,
+        "mute_audio": true,
+        "match_context": true,
+        "smart_target": true,
+        "launch_at_login": false
+      },
+      "entries": [
+        {
+          "id": 1,
+          "word": "Claude Code",
+          "sounds_like": [
+            "cloud code"
+          ]
+        },
+        {
+          "id": 2,
+          "word": "Jev",
+          "sounds_like": [
+            "jeff"
+          ]
+        }
+      ],
+      "snippets": [
+        {
+          "id": 1,
+          "trigger": "my signature",
+          "text": "Hua\nFacilities"
+        },
+        {
+          "id": 2,
+          "trigger": "ticket signoff",
+          "text": "Thanks,\nTeam"
+        }
+      ],
+      "context": {
+        "before": "",
+        "after": "",
+        "selected": "",
+        "app": "editor",
+        "title": "",
+        "hwnd": 0,
+        "focus_id": [],
+        "protected": false,
+        "site": "",
+        "category": "other",
+        "visible": ""
+      },
+      "speech": null
+    },
+    "expected": {
+      "text": "Visit https://example.com/test",
+      "source": "Visit https://example.com/test",
+      "edited": false,
+      "seconds": 0,
+      "warning": "",
+      "style": "natural"
+    }
+  },
+  {
+    "op": "process",
+    "args": {
+      "raw": "Visit https://example.com/test",
+      "settings": {
+        "hotkey": "163",
+        "device": "gpu",
+        "speech_model": "bark_pro",
+        "speech_language": "auto",
+        "ai_editing": false,
+        "ai_context": true,
+        "writing_style": "verbatim",
+        "writing_instructions": "",
+        "writing_sample": "",
+        "app_styles": {},
+        "custom_transforms": {},
+        "command_hotkey": "",
+        "ai_timeout": 18,
+        "auto_paste": true,
+        "learn_corrections": true,
+        "learning_countdown": 10,
+        "richer_context": true,
+        "preload_rewriter": false,
+        "writer_idle_minutes": 10,
+        "writer_gpu_gb": 10,
+        "quick_shortcuts": {
+          "restore": "17+18+8"
+        },
+        "microphone": "",
+        "remove_fillers": true,
+        "trailing_space": true,
+        "sounds": true,
+        "restore_clipboard": true,
+        "keep_mic_warm": true,
+        "mute_audio": true,
+        "match_context": true,
+        "smart_target": true,
+        "launch_at_login": false
+      },
+      "entries": [
+        {
+          "id": 1,
+          "word": "Claude Code",
+          "sounds_like": [
+            "cloud code"
+          ]
+        },
+        {
+          "id": 2,
+          "word": "Jev",
+          "sounds_like": [
+            "jeff"
+          ]
+        }
+      ],
+      "snippets": [
+        {
+          "id": 1,
+          "trigger": "my signature",
+          "text": "Hua\nFacilities"
+        },
+        {
+          "id": 2,
+          "trigger": "ticket signoff",
+          "text": "Thanks,\nTeam"
+        }
+      ],
+      "context": {
+        "before": "",
+        "after": "",
+        "selected": "",
+        "app": "editor",
+        "title": "",
+        "hwnd": 0,
+        "focus_id": [],
+        "protected": false,
+        "site": "",
+        "category": "other",
+        "visible": ""
+      },
+      "speech": null
+    },
+    "expected": {
+      "text": "Visit https://example.com/test",
+      "source": "Visit https://example.com/test",
+      "edited": false,
+      "seconds": 0,
+      "warning": "",
+      "style": "verbatim"
+    }
+  },
+  {
+    "op": "process",
+    "args": {
+      "raw": "Visit https://example.com/test",
+      "settings": {
+        "hotkey": "163",
+        "device": "gpu",
+        "speech_model": "bark_pro",
+        "speech_language": "auto",
+        "ai_editing": false,
+        "ai_context": true,
+        "writing_style": "natural",
+        "writing_instructions": "",
+        "writing_sample": "",
+        "app_styles": {},
+        "custom_transforms": {},
+        "command_hotkey": "",
+        "ai_timeout": 18,
+        "auto_paste": true,
+        "learn_corrections": true,
+        "learning_countdown": 10,
+        "richer_context": true,
+        "preload_rewriter": false,
+        "writer_idle_minutes": 10,
+        "writer_gpu_gb": 10,
+        "quick_shortcuts": {
+          "restore": "17+18+8"
+        },
+        "microphone": "",
+        "remove_fillers": true,
+        "trailing_space": true,
+        "sounds": true,
+        "restore_clipboard": true,
+        "keep_mic_warm": true,
+        "mute_audio": true,
+        "match_context": true,
+        "smart_target": true,
+        "launch_at_login": false
+      },
+      "entries": [
+        {
+          "id": 1,
+          "word": "Claude Code",
+          "sounds_like": [
+            "cloud code"
+          ]
+        },
+        {
+          "id": 2,
+          "word": "Jev",
+          "sounds_like": [
+            "jeff"
+          ]
+        }
+      ],
+      "snippets": [
+        {
+          "id": 1,
+          "trigger": "my signature",
+          "text": "Hua\nFacilities"
+        },
+        {
+          "id": 2,
+          "trigger": "ticket signoff",
+          "text": "Thanks,\nTeam"
+        }
+      ],
+      "context": {
+        "before": "",
+        "after": "",
+        "selected": "",
+        "app": "editor",
+        "title": "",
+        "hwnd": 0,
+        "focus_id": [],
+        "protected": true,
+        "site": "",
+        "category": "other",
+        "visible": ""
+      },
+      "speech": null
+    },
+    "expected": {
+      "text": "Visit https://example.com/test",
+      "source": "Visit https://example.com/test",
+      "edited": false,
+      "seconds": 0,
+      "warning": "",
+      "style": "natural"
+    }
+  },
+  {
+    "op": "process",
+    "args": {
+      "raw": "Email a@example.com",
+      "settings": {
+        "hotkey": "163",
+        "device": "gpu",
+        "speech_model": "bark_pro",
+        "speech_language": "auto",
+        "ai_editing": false,
+        "ai_context": true,
+        "writing_style": "natural",
+        "writing_instructions": "",
+        "writing_sample": "",
+        "app_styles": {},
+        "custom_transforms": {},
+        "command_hotkey": "",
+        "ai_timeout": 18,
+        "auto_paste": true,
+        "learn_corrections": true,
+        "learning_countdown": 10,
+        "richer_context": true,
+        "preload_rewriter": false,
+        "writer_idle_minutes": 10,
+        "writer_gpu_gb": 10,
+        "quick_shortcuts": {
+          "restore": "17+18+8"
+        },
+        "microphone": "",
+        "remove_fillers": true,
+        "trailing_space": true,
+        "sounds": true,
+        "restore_clipboard": true,
+        "keep_mic_warm": true,
+        "mute_audio": true,
+        "match_context": true,
+        "smart_target": true,
+        "launch_at_login": false
+      },
+      "entries": [
+        {
+          "id": 1,
+          "word": "Claude Code",
+          "sounds_like": [
+            "cloud code"
+          ]
+        },
+        {
+          "id": 2,
+          "word": "Jev",
+          "sounds_like": [
+            "jeff"
+          ]
+        }
+      ],
+      "snippets": [
+        {
+          "id": 1,
+          "trigger": "my signature",
+          "text": "Hua\nFacilities"
+        },
+        {
+          "id": 2,
+          "trigger": "ticket signoff",
+          "text": "Thanks,\nTeam"
+        }
+      ],
+      "context": {
+        "before": "",
+        "after": "",
+        "selected": "",
+        "app": "editor",
+        "title": "",
+        "hwnd": 0,
+        "focus_id": [],
+        "protected": false,
+        "site": "",
+        "category": "other",
+        "visible": ""
+      },
+      "speech": null
+    },
+    "expected": {
+      "text": "Email a@example.com",
+      "source": "Email a@example.com",
+      "edited": false,
+      "seconds": 0,
+      "warning": "",
+      "style": "natural"
+    }
+  },
+  {
+    "op": "process",
+    "args": {
+      "raw": "Email a@example.com",
+      "settings": {
+        "hotkey": "163",
+        "device": "gpu",
+        "speech_model": "bark_pro",
+        "speech_language": "auto",
+        "ai_editing": false,
+        "ai_context": true,
+        "writing_style": "verbatim",
+        "writing_instructions": "",
+        "writing_sample": "",
+        "app_styles": {},
+        "custom_transforms": {},
+        "command_hotkey": "",
+        "ai_timeout": 18,
+        "auto_paste": true,
+        "learn_corrections": true,
+        "learning_countdown": 10,
+        "richer_context": true,
+        "preload_rewriter": false,
+        "writer_idle_minutes": 10,
+        "writer_gpu_gb": 10,
+        "quick_shortcuts": {
+          "restore": "17+18+8"
+        },
+        "microphone": "",
+        "remove_fillers": true,
+        "trailing_space": true,
+        "sounds": true,
+        "restore_clipboard": true,
+        "keep_mic_warm": true,
+        "mute_audio": true,
+        "match_context": true,
+        "smart_target": true,
+        "launch_at_login": false
+      },
+      "entries": [
+        {
+          "id": 1,
+          "word": "Claude Code",
+          "sounds_like": [
+            "cloud code"
+          ]
+        },
+        {
+          "id": 2,
+          "word": "Jev",
+          "sounds_like": [
+            "jeff"
+          ]
+        }
+      ],
+      "snippets": [
+        {
+          "id": 1,
+          "trigger": "my signature",
+          "text": "Hua\nFacilities"
+        },
+        {
+          "id": 2,
+          "trigger": "ticket signoff",
+          "text": "Thanks,\nTeam"
+        }
+      ],
+      "context": {
+        "before": "",
+        "after": "",
+        "selected": "",
+        "app": "editor",
+        "title": "",
+        "hwnd": 0,
+        "focus_id": [],
+        "protected": false,
+        "site": "",
+        "category": "other",
+        "visible": ""
+      },
+      "speech": null
+    },
+    "expected": {
+      "text": "Email a@example.com",
+      "source": "Email a@example.com",
+      "edited": false,
+      "seconds": 0,
+      "warning": "",
+      "style": "verbatim"
+    }
+  },
+  {
+    "op": "process",
+    "args": {
+      "raw": "Email a@example.com",
+      "settings": {
+        "hotkey": "163",
+        "device": "gpu",
+        "speech_model": "bark_pro",
+        "speech_language": "auto",
+        "ai_editing": false,
+        "ai_context": true,
+        "writing_style": "natural",
+        "writing_instructions": "",
+        "writing_sample": "",
+        "app_styles": {},
+        "custom_transforms": {},
+        "command_hotkey": "",
+        "ai_timeout": 18,
+        "auto_paste": true,
+        "learn_corrections": true,
+        "learning_countdown": 10,
+        "richer_context": true,
+        "preload_rewriter": false,
+        "writer_idle_minutes": 10,
+        "writer_gpu_gb": 10,
+        "quick_shortcuts": {
+          "restore": "17+18+8"
+        },
+        "microphone": "",
+        "remove_fillers": true,
+        "trailing_space": true,
+        "sounds": true,
+        "restore_clipboard": true,
+        "keep_mic_warm": true,
+        "mute_audio": true,
+        "match_context": true,
+        "smart_target": true,
+        "launch_at_login": false
+      },
+      "entries": [
+        {
+          "id": 1,
+          "word": "Claude Code",
+          "sounds_like": [
+            "cloud code"
+          ]
+        },
+        {
+          "id": 2,
+          "word": "Jev",
+          "sounds_like": [
+            "jeff"
+          ]
+        }
+      ],
+      "snippets": [
+        {
+          "id": 1,
+          "trigger": "my signature",
+          "text": "Hua\nFacilities"
+        },
+        {
+          "id": 2,
+          "trigger": "ticket signoff",
+          "text": "Thanks,\nTeam"
+        }
+      ],
+      "context": {
+        "before": "",
+        "after": "",
+        "selected": "",
+        "app": "editor",
+        "title": "",
+        "hwnd": 0,
+        "focus_id": [],
+        "protected": true,
+        "site": "",
+        "category": "other",
+        "visible": ""
+      },
+      "speech": null
+    },
+    "expected": {
+      "text": "Email a@example.com",
+      "source": "Email a@example.com",
+      "edited": false,
+      "seconds": 0,
+      "warning": "",
+      "style": "natural"
+    }
+  },
+  {
+    "op": "process",
+    "args": {
+      "raw": "Do not approve it.",
+      "settings": {
+        "hotkey": "163",
+        "device": "gpu",
+        "speech_model": "bark_pro",
+        "speech_language": "auto",
+        "ai_editing": false,
+        "ai_context": true,
+        "writing_style": "natural",
+        "writing_instructions": "",
+        "writing_sample": "",
+        "app_styles": {},
+        "custom_transforms": {},
+        "command_hotkey": "",
+        "ai_timeout": 18,
+        "auto_paste": true,
+        "learn_corrections": true,
+        "learning_countdown": 10,
+        "richer_context": true,
+        "preload_rewriter": false,
+        "writer_idle_minutes": 10,
+        "writer_gpu_gb": 10,
+        "quick_shortcuts": {
+          "restore": "17+18+8"
+        },
+        "microphone": "",
+        "remove_fillers": true,
+        "trailing_space": true,
+        "sounds": true,
+        "restore_clipboard": true,
+        "keep_mic_warm": true,
+        "mute_audio": true,
+        "match_context": true,
+        "smart_target": true,
+        "launch_at_login": false
+      },
+      "entries": [
+        {
+          "id": 1,
+          "word": "Claude Code",
+          "sounds_like": [
+            "cloud code"
+          ]
+        },
+        {
+          "id": 2,
+          "word": "Jev",
+          "sounds_like": [
+            "jeff"
+          ]
+        }
+      ],
+      "snippets": [
+        {
+          "id": 1,
+          "trigger": "my signature",
+          "text": "Hua\nFacilities"
+        },
+        {
+          "id": 2,
+          "trigger": "ticket signoff",
+          "text": "Thanks,\nTeam"
+        }
+      ],
+      "context": {
+        "before": "",
+        "after": "",
+        "selected": "",
+        "app": "editor",
+        "title": "",
+        "hwnd": 0,
+        "focus_id": [],
+        "protected": false,
+        "site": "",
+        "category": "other",
+        "visible": ""
+      },
+      "speech": null
+    },
+    "expected": {
+      "text": "Do not approve it.",
+      "source": "Do not approve it.",
+      "edited": false,
+      "seconds": 0,
+      "warning": "",
+      "style": "natural"
+    }
+  },
+  {
+    "op": "process",
+    "args": {
+      "raw": "Do not approve it.",
+      "settings": {
+        "hotkey": "163",
+        "device": "gpu",
+        "speech_model": "bark_pro",
+        "speech_language": "auto",
+        "ai_editing": false,
+        "ai_context": true,
+        "writing_style": "verbatim",
+        "writing_instructions": "",
+        "writing_sample": "",
+        "app_styles": {},
+        "custom_transforms": {},
+        "command_hotkey": "",
+        "ai_timeout": 18,
+        "auto_paste": true,
+        "learn_corrections": true,
+        "learning_countdown": 10,
+        "richer_context": true,
+        "preload_rewriter": false,
+        "writer_idle_minutes": 10,
+        "writer_gpu_gb": 10,
+        "quick_shortcuts": {
+          "restore": "17+18+8"
+        },
+        "microphone": "",
+        "remove_fillers": true,
+        "trailing_space": true,
+        "sounds": true,
+        "restore_clipboard": true,
+        "keep_mic_warm": true,
+        "mute_audio": true,
+        "match_context": true,
+        "smart_target": true,
+        "launch_at_login": false
+      },
+      "entries": [
+        {
+          "id": 1,
+          "word": "Claude Code",
+          "sounds_like": [
+            "cloud code"
+          ]
+        },
+        {
+          "id": 2,
+          "word": "Jev",
+          "sounds_like": [
+            "jeff"
+          ]
+        }
+      ],
+      "snippets": [
+        {
+          "id": 1,
+          "trigger": "my signature",
+          "text": "Hua\nFacilities"
+        },
+        {
+          "id": 2,
+          "trigger": "ticket signoff",
+          "text": "Thanks,\nTeam"
+        }
+      ],
+      "context": {
+        "before": "",
+        "after": "",
+        "selected": "",
+        "app": "editor",
+        "title": "",
+        "hwnd": 0,
+        "focus_id": [],
+        "protected": false,
+        "site": "",
+        "category": "other",
+        "visible": ""
+      },
+      "speech": null
+    },
+    "expected": {
+      "text": "Do not approve it.",
+      "source": "Do not approve it.",
+      "edited": false,
+      "seconds": 0,
+      "warning": "",
+      "style": "verbatim"
+    }
+  },
+  {
+    "op": "process",
+    "args": {
+      "raw": "Do not approve it.",
+      "settings": {
+        "hotkey": "163",
+        "device": "gpu",
+        "speech_model": "bark_pro",
+        "speech_language": "auto",
+        "ai_editing": false,
+        "ai_context": true,
+        "writing_style": "natural",
+        "writing_instructions": "",
+        "writing_sample": "",
+        "app_styles": {},
+        "custom_transforms": {},
+        "command_hotkey": "",
+        "ai_timeout": 18,
+        "auto_paste": true,
+        "learn_corrections": true,
+        "learning_countdown": 10,
+        "richer_context": true,
+        "preload_rewriter": false,
+        "writer_idle_minutes": 10,
+        "writer_gpu_gb": 10,
+        "quick_shortcuts": {
+          "restore": "17+18+8"
+        },
+        "microphone": "",
+        "remove_fillers": true,
+        "trailing_space": true,
+        "sounds": true,
+        "restore_clipboard": true,
+        "keep_mic_warm": true,
+        "mute_audio": true,
+        "match_context": true,
+        "smart_target": true,
+        "launch_at_login": false
+      },
+      "entries": [
+        {
+          "id": 1,
+          "word": "Claude Code",
+          "sounds_like": [
+            "cloud code"
+          ]
+        },
+        {
+          "id": 2,
+          "word": "Jev",
+          "sounds_like": [
+            "jeff"
+          ]
+        }
+      ],
+      "snippets": [
+        {
+          "id": 1,
+          "trigger": "my signature",
+          "text": "Hua\nFacilities"
+        },
+        {
+          "id": 2,
+          "trigger": "ticket signoff",
+          "text": "Thanks,\nTeam"
+        }
+      ],
+      "context": {
+        "before": "",
+        "after": "",
+        "selected": "",
+        "app": "editor",
+        "title": "",
+        "hwnd": 0,
+        "focus_id": [],
+        "protected": true,
+        "site": "",
+        "category": "other",
+        "visible": ""
+      },
+      "speech": null
+    },
+    "expected": {
+      "text": "Do not approve it.",
+      "source": "Do not approve it.",
+      "edited": false,
+      "seconds": 0,
+      "warning": "",
+      "style": "natural"
+    }
+  },
+  {
+    "op": "process",
+    "args": {
+      "raw": "First inspect pump, second call vendor.",
+      "settings": {
+        "hotkey": "163",
+        "device": "gpu",
+        "speech_model": "bark_pro",
+        "speech_language": "auto",
+        "ai_editing": false,
+        "ai_context": true,
+        "writing_style": "natural",
+        "writing_instructions": "",
+        "writing_sample": "",
+        "app_styles": {},
+        "custom_transforms": {},
+        "command_hotkey": "",
+        "ai_timeout": 18,
+        "auto_paste": true,
+        "learn_corrections": true,
+        "learning_countdown": 10,
+        "richer_context": true,
+        "preload_rewriter": false,
+        "writer_idle_minutes": 10,
+        "writer_gpu_gb": 10,
+        "quick_shortcuts": {
+          "restore": "17+18+8"
+        },
+        "microphone": "",
+        "remove_fillers": true,
+        "trailing_space": true,
+        "sounds": true,
+        "restore_clipboard": true,
+        "keep_mic_warm": true,
+        "mute_audio": true,
+        "match_context": true,
+        "smart_target": true,
+        "launch_at_login": false
+      },
+      "entries": [
+        {
+          "id": 1,
+          "word": "Claude Code",
+          "sounds_like": [
+            "cloud code"
+          ]
+        },
+        {
+          "id": 2,
+          "word": "Jev",
+          "sounds_like": [
+            "jeff"
+          ]
+        }
+      ],
+      "snippets": [
+        {
+          "id": 1,
+          "trigger": "my signature",
+          "text": "Hua\nFacilities"
+        },
+        {
+          "id": 2,
+          "trigger": "ticket signoff",
+          "text": "Thanks,\nTeam"
+        }
+      ],
+      "context": {
+        "before": "",
+        "after": "",
+        "selected": "",
+        "app": "editor",
+        "title": "",
+        "hwnd": 0,
+        "focus_id": [],
+        "protected": false,
+        "site": "",
+        "category": "other",
+        "visible": ""
+      },
+      "speech": null
+    },
+    "expected": {
+      "text": "• inspect pump\n• call vendor",
+      "source": "• inspect pump\n• call vendor",
+      "edited": false,
+      "seconds": 0,
+      "warning": "",
+      "style": "natural"
+    }
+  },
+  {
+    "op": "process",
+    "args": {
+      "raw": "First inspect pump, second call vendor.",
+      "settings": {
+        "hotkey": "163",
+        "device": "gpu",
+        "speech_model": "bark_pro",
+        "speech_language": "auto",
+        "ai_editing": false,
+        "ai_context": true,
+        "writing_style": "verbatim",
+        "writing_instructions": "",
+        "writing_sample": "",
+        "app_styles": {},
+        "custom_transforms": {},
+        "command_hotkey": "",
+        "ai_timeout": 18,
+        "auto_paste": true,
+        "learn_corrections": true,
+        "learning_countdown": 10,
+        "richer_context": true,
+        "preload_rewriter": false,
+        "writer_idle_minutes": 10,
+        "writer_gpu_gb": 10,
+        "quick_shortcuts": {
+          "restore": "17+18+8"
+        },
+        "microphone": "",
+        "remove_fillers": true,
+        "trailing_space": true,
+        "sounds": true,
+        "restore_clipboard": true,
+        "keep_mic_warm": true,
+        "mute_audio": true,
+        "match_context": true,
+        "smart_target": true,
+        "launch_at_login": false
+      },
+      "entries": [
+        {
+          "id": 1,
+          "word": "Claude Code",
+          "sounds_like": [
+            "cloud code"
+          ]
+        },
+        {
+          "id": 2,
+          "word": "Jev",
+          "sounds_like": [
+            "jeff"
+          ]
+        }
+      ],
+      "snippets": [
+        {
+          "id": 1,
+          "trigger": "my signature",
+          "text": "Hua\nFacilities"
+        },
+        {
+          "id": 2,
+          "trigger": "ticket signoff",
+          "text": "Thanks,\nTeam"
+        }
+      ],
+      "context": {
+        "before": "",
+        "after": "",
+        "selected": "",
+        "app": "editor",
+        "title": "",
+        "hwnd": 0,
+        "focus_id": [],
+        "protected": false,
+        "site": "",
+        "category": "other",
+        "visible": ""
+      },
+      "speech": null
+    },
+    "expected": {
+      "text": "First inspect pump, second call vendor.",
+      "source": "First inspect pump, second call vendor.",
+      "edited": false,
+      "seconds": 0,
+      "warning": "",
+      "style": "verbatim"
+    }
+  },
+  {
+    "op": "process",
+    "args": {
+      "raw": "First inspect pump, second call vendor.",
+      "settings": {
+        "hotkey": "163",
+        "device": "gpu",
+        "speech_model": "bark_pro",
+        "speech_language": "auto",
+        "ai_editing": false,
+        "ai_context": true,
+        "writing_style": "natural",
+        "writing_instructions": "",
+        "writing_sample": "",
+        "app_styles": {},
+        "custom_transforms": {},
+        "command_hotkey": "",
+        "ai_timeout": 18,
+        "auto_paste": true,
+        "learn_corrections": true,
+        "learning_countdown": 10,
+        "richer_context": true,
+        "preload_rewriter": false,
+        "writer_idle_minutes": 10,
+        "writer_gpu_gb": 10,
+        "quick_shortcuts": {
+          "restore": "17+18+8"
+        },
+        "microphone": "",
+        "remove_fillers": true,
+        "trailing_space": true,
+        "sounds": true,
+        "restore_clipboard": true,
+        "keep_mic_warm": true,
+        "mute_audio": true,
+        "match_context": true,
+        "smart_target": true,
+        "launch_at_login": false
+      },
+      "entries": [
+        {
+          "id": 1,
+          "word": "Claude Code",
+          "sounds_like": [
+            "cloud code"
+          ]
+        },
+        {
+          "id": 2,
+          "word": "Jev",
+          "sounds_like": [
+            "jeff"
+          ]
+        }
+      ],
+      "snippets": [
+        {
+          "id": 1,
+          "trigger": "my signature",
+          "text": "Hua\nFacilities"
+        },
+        {
+          "id": 2,
+          "trigger": "ticket signoff",
+          "text": "Thanks,\nTeam"
+        }
+      ],
+      "context": {
+        "before": "",
+        "after": "",
+        "selected": "",
+        "app": "editor",
+        "title": "",
+        "hwnd": 0,
+        "focus_id": [],
+        "protected": true,
+        "site": "",
+        "category": "other",
+        "visible": ""
+      },
+      "speech": null
+    },
+    "expected": {
+      "text": "First inspect pump, second call vendor.",
+      "source": "First inspect pump, second call vendor.",
+      "edited": false,
+      "seconds": 0,
+      "warning": "",
+      "style": "natural"
+    }
+  },
+  {
+    "op": "process",
+    "args": {
+      "raw": "Set it to 5, actually 6.",
+      "settings": {
+        "hotkey": "163",
+        "device": "gpu",
+        "speech_model": "bark_pro",
+        "speech_language": "auto",
+        "ai_editing": false,
+        "ai_context": true,
+        "writing_style": "natural",
+        "writing_instructions": "",
+        "writing_sample": "",
+        "app_styles": {},
+        "custom_transforms": {},
+        "command_hotkey": "",
+        "ai_timeout": 18,
+        "auto_paste": true,
+        "learn_corrections": true,
+        "learning_countdown": 10,
+        "richer_context": true,
+        "preload_rewriter": false,
+        "writer_idle_minutes": 10,
+        "writer_gpu_gb": 10,
+        "quick_shortcuts": {
+          "restore": "17+18+8"
+        },
+        "microphone": "",
+        "remove_fillers": true,
+        "trailing_space": true,
+        "sounds": true,
+        "restore_clipboard": true,
+        "keep_mic_warm": true,
+        "mute_audio": true,
+        "match_context": true,
+        "smart_target": true,
+        "launch_at_login": false
+      },
+      "entries": [
+        {
+          "id": 1,
+          "word": "Claude Code",
+          "sounds_like": [
+            "cloud code"
+          ]
+        },
+        {
+          "id": 2,
+          "word": "Jev",
+          "sounds_like": [
+            "jeff"
+          ]
+        }
+      ],
+      "snippets": [
+        {
+          "id": 1,
+          "trigger": "my signature",
+          "text": "Hua\nFacilities"
+        },
+        {
+          "id": 2,
+          "trigger": "ticket signoff",
+          "text": "Thanks,\nTeam"
+        }
+      ],
+      "context": {
+        "before": "",
+        "after": "",
+        "selected": "",
+        "app": "editor",
+        "title": "",
+        "hwnd": 0,
+        "focus_id": [],
+        "protected": false,
+        "site": "",
+        "category": "other",
+        "visible": ""
+      },
+      "speech": null
+    },
+    "expected": {
+      "text": "Set it to 6.",
+      "source": "Set it to 6.",
+      "edited": false,
+      "seconds": 0,
+      "warning": "",
+      "style": "natural"
+    }
+  },
+  {
+    "op": "process",
+    "args": {
+      "raw": "Set it to 5, actually 6.",
+      "settings": {
+        "hotkey": "163",
+        "device": "gpu",
+        "speech_model": "bark_pro",
+        "speech_language": "auto",
+        "ai_editing": false,
+        "ai_context": true,
+        "writing_style": "verbatim",
+        "writing_instructions": "",
+        "writing_sample": "",
+        "app_styles": {},
+        "custom_transforms": {},
+        "command_hotkey": "",
+        "ai_timeout": 18,
+        "auto_paste": true,
+        "learn_corrections": true,
+        "learning_countdown": 10,
+        "richer_context": true,
+        "preload_rewriter": false,
+        "writer_idle_minutes": 10,
+        "writer_gpu_gb": 10,
+        "quick_shortcuts": {
+          "restore": "17+18+8"
+        },
+        "microphone": "",
+        "remove_fillers": true,
+        "trailing_space": true,
+        "sounds": true,
+        "restore_clipboard": true,
+        "keep_mic_warm": true,
+        "mute_audio": true,
+        "match_context": true,
+        "smart_target": true,
+        "launch_at_login": false
+      },
+      "entries": [
+        {
+          "id": 1,
+          "word": "Claude Code",
+          "sounds_like": [
+            "cloud code"
+          ]
+        },
+        {
+          "id": 2,
+          "word": "Jev",
+          "sounds_like": [
+            "jeff"
+          ]
+        }
+      ],
+      "snippets": [
+        {
+          "id": 1,
+          "trigger": "my signature",
+          "text": "Hua\nFacilities"
+        },
+        {
+          "id": 2,
+          "trigger": "ticket signoff",
+          "text": "Thanks,\nTeam"
+        }
+      ],
+      "context": {
+        "before": "",
+        "after": "",
+        "selected": "",
+        "app": "editor",
+        "title": "",
+        "hwnd": 0,
+        "focus_id": [],
+        "protected": false,
+        "site": "",
+        "category": "other",
+        "visible": ""
+      },
+      "speech": null
+    },
+    "expected": {
+      "text": "Set it to 5, actually 6.",
+      "source": "Set it to 5, actually 6.",
+      "edited": false,
+      "seconds": 0,
+      "warning": "",
+      "style": "verbatim"
+    }
+  },
+  {
+    "op": "process",
+    "args": {
+      "raw": "Set it to 5, actually 6.",
+      "settings": {
+        "hotkey": "163",
+        "device": "gpu",
+        "speech_model": "bark_pro",
+        "speech_language": "auto",
+        "ai_editing": false,
+        "ai_context": true,
+        "writing_style": "natural",
+        "writing_instructions": "",
+        "writing_sample": "",
+        "app_styles": {},
+        "custom_transforms": {},
+        "command_hotkey": "",
+        "ai_timeout": 18,
+        "auto_paste": true,
+        "learn_corrections": true,
+        "learning_countdown": 10,
+        "richer_context": true,
+        "preload_rewriter": false,
+        "writer_idle_minutes": 10,
+        "writer_gpu_gb": 10,
+        "quick_shortcuts": {
+          "restore": "17+18+8"
+        },
+        "microphone": "",
+        "remove_fillers": true,
+        "trailing_space": true,
+        "sounds": true,
+        "restore_clipboard": true,
+        "keep_mic_warm": true,
+        "mute_audio": true,
+        "match_context": true,
+        "smart_target": true,
+        "launch_at_login": false
+      },
+      "entries": [
+        {
+          "id": 1,
+          "word": "Claude Code",
+          "sounds_like": [
+            "cloud code"
+          ]
+        },
+        {
+          "id": 2,
+          "word": "Jev",
+          "sounds_like": [
+            "jeff"
+          ]
+        }
+      ],
+      "snippets": [
+        {
+          "id": 1,
+          "trigger": "my signature",
+          "text": "Hua\nFacilities"
+        },
+        {
+          "id": 2,
+          "trigger": "ticket signoff",
+          "text": "Thanks,\nTeam"
+        }
+      ],
+      "context": {
+        "before": "",
+        "after": "",
+        "selected": "",
+        "app": "editor",
+        "title": "",
+        "hwnd": 0,
+        "focus_id": [],
+        "protected": true,
+        "site": "",
+        "category": "other",
+        "visible": ""
+      },
+      "speech": null
+    },
+    "expected": {
+      "text": "Set it to 5, actually 6.",
+      "source": "Set it to 5, actually 6.",
+      "edited": false,
+      "seconds": 0,
+      "warning": "",
+      "style": "natural"
+    }
+  },
+  {
+    "op": "process",
+    "args": {
+      "raw": "January12 hello",
+      "settings": {
+        "hotkey": "163",
+        "device": "gpu",
+        "speech_model": "bark_pro",
+        "speech_language": "auto",
+        "ai_editing": false,
+        "ai_context": true,
+        "writing_style": "natural",
+        "writing_instructions": "",
+        "writing_sample": "",
+        "app_styles": {},
+        "custom_transforms": {},
+        "command_hotkey": "",
+        "ai_timeout": 18,
+        "auto_paste": true,
+        "learn_corrections": true,
+        "learning_countdown": 10,
+        "richer_context": true,
+        "preload_rewriter": false,
+        "writer_idle_minutes": 10,
+        "writer_gpu_gb": 10,
+        "quick_shortcuts": {
+          "restore": "17+18+8"
+        },
+        "microphone": "",
+        "remove_fillers": true,
+        "trailing_space": true,
+        "sounds": true,
+        "restore_clipboard": true,
+        "keep_mic_warm": true,
+        "mute_audio": true,
+        "match_context": true,
+        "smart_target": true,
+        "launch_at_login": false
+      },
+      "entries": [
+        {
+          "id": 1,
+          "word": "Claude Code",
+          "sounds_like": [
+            "cloud code"
+          ]
+        },
+        {
+          "id": 2,
+          "word": "Jev",
+          "sounds_like": [
+            "jeff"
+          ]
+        }
+      ],
+      "snippets": [
+        {
+          "id": 1,
+          "trigger": "my signature",
+          "text": "Hua\nFacilities"
+        },
+        {
+          "id": 2,
+          "trigger": "ticket signoff",
+          "text": "Thanks,\nTeam"
+        }
+      ],
+      "context": {
+        "before": "",
+        "after": "",
+        "selected": "",
+        "app": "editor",
+        "title": "",
+        "hwnd": 0,
+        "focus_id": [],
+        "protected": false,
+        "site": "",
+        "category": "other",
+        "visible": ""
+      },
+      "speech": null
+    },
+    "expected": {
+      "text": "January 12hello",
+      "source": "January 12hello",
+      "edited": false,
+      "seconds": 0,
+      "warning": "",
+      "style": "natural"
+    }
+  },
+  {
+    "op": "process",
+    "args": {
+      "raw": "January12 hello",
+      "settings": {
+        "hotkey": "163",
+        "device": "gpu",
+        "speech_model": "bark_pro",
+        "speech_language": "auto",
+        "ai_editing": false,
+        "ai_context": true,
+        "writing_style": "verbatim",
+        "writing_instructions": "",
+        "writing_sample": "",
+        "app_styles": {},
+        "custom_transforms": {},
+        "command_hotkey": "",
+        "ai_timeout": 18,
+        "auto_paste": true,
+        "learn_corrections": true,
+        "learning_countdown": 10,
+        "richer_context": true,
+        "preload_rewriter": false,
+        "writer_idle_minutes": 10,
+        "writer_gpu_gb": 10,
+        "quick_shortcuts": {
+          "restore": "17+18+8"
+        },
+        "microphone": "",
+        "remove_fillers": true,
+        "trailing_space": true,
+        "sounds": true,
+        "restore_clipboard": true,
+        "keep_mic_warm": true,
+        "mute_audio": true,
+        "match_context": true,
+        "smart_target": true,
+        "launch_at_login": false
+      },
+      "entries": [
+        {
+          "id": 1,
+          "word": "Claude Code",
+          "sounds_like": [
+            "cloud code"
+          ]
+        },
+        {
+          "id": 2,
+          "word": "Jev",
+          "sounds_like": [
+            "jeff"
+          ]
+        }
+      ],
+      "snippets": [
+        {
+          "id": 1,
+          "trigger": "my signature",
+          "text": "Hua\nFacilities"
+        },
+        {
+          "id": 2,
+          "trigger": "ticket signoff",
+          "text": "Thanks,\nTeam"
+        }
+      ],
+      "context": {
+        "before": "",
+        "after": "",
+        "selected": "",
+        "app": "editor",
+        "title": "",
+        "hwnd": 0,
+        "focus_id": [],
+        "protected": false,
+        "site": "",
+        "category": "other",
+        "visible": ""
+      },
+      "speech": null
+    },
+    "expected": {
+      "text": "January12 hello",
+      "source": "January12 hello",
+      "edited": false,
+      "seconds": 0,
+      "warning": "",
+      "style": "verbatim"
+    }
+  },
+  {
+    "op": "process",
+    "args": {
+      "raw": "January12 hello",
+      "settings": {
+        "hotkey": "163",
+        "device": "gpu",
+        "speech_model": "bark_pro",
+        "speech_language": "auto",
+        "ai_editing": false,
+        "ai_context": true,
+        "writing_style": "natural",
+        "writing_instructions": "",
+        "writing_sample": "",
+        "app_styles": {},
+        "custom_transforms": {},
+        "command_hotkey": "",
+        "ai_timeout": 18,
+        "auto_paste": true,
+        "learn_corrections": true,
+        "learning_countdown": 10,
+        "richer_context": true,
+        "preload_rewriter": false,
+        "writer_idle_minutes": 10,
+        "writer_gpu_gb": 10,
+        "quick_shortcuts": {
+          "restore": "17+18+8"
+        },
+        "microphone": "",
+        "remove_fillers": true,
+        "trailing_space": true,
+        "sounds": true,
+        "restore_clipboard": true,
+        "keep_mic_warm": true,
+        "mute_audio": true,
+        "match_context": true,
+        "smart_target": true,
+        "launch_at_login": false
+      },
+      "entries": [
+        {
+          "id": 1,
+          "word": "Claude Code",
+          "sounds_like": [
+            "cloud code"
+          ]
+        },
+        {
+          "id": 2,
+          "word": "Jev",
+          "sounds_like": [
+            "jeff"
+          ]
+        }
+      ],
+      "snippets": [
+        {
+          "id": 1,
+          "trigger": "my signature",
+          "text": "Hua\nFacilities"
+        },
+        {
+          "id": 2,
+          "trigger": "ticket signoff",
+          "text": "Thanks,\nTeam"
+        }
+      ],
+      "context": {
+        "before": "",
+        "after": "",
+        "selected": "",
+        "app": "editor",
+        "title": "",
+        "hwnd": 0,
+        "focus_id": [],
+        "protected": true,
+        "site": "",
+        "category": "other",
+        "visible": ""
+      },
+      "speech": null
+    },
+    "expected": {
+      "text": "January12 hello",
+      "source": "January12 hello",
+      "edited": false,
+      "seconds": 0,
+      "warning": "",
+      "style": "natural"
+    }
+  },
+  {
+    "op": "process",
+    "args": {
+      "raw": "Unicode Straße and Αθήνα.",
+      "settings": {
+        "hotkey": "163",
+        "device": "gpu",
+        "speech_model": "bark_pro",
+        "speech_language": "auto",
+        "ai_editing": false,
+        "ai_context": true,
+        "writing_style": "natural",
+        "writing_instructions": "",
+        "writing_sample": "",
+        "app_styles": {},
+        "custom_transforms": {},
+        "command_hotkey": "",
+        "ai_timeout": 18,
+        "auto_paste": true,
+        "learn_corrections": true,
+        "learning_countdown": 10,
+        "richer_context": true,
+        "preload_rewriter": false,
+        "writer_idle_minutes": 10,
+        "writer_gpu_gb": 10,
+        "quick_shortcuts": {
+          "restore": "17+18+8"
+        },
+        "microphone": "",
+        "remove_fillers": true,
+        "trailing_space": true,
+        "sounds": true,
+        "restore_clipboard": true,
+        "keep_mic_warm": true,
+        "mute_audio": true,
+        "match_context": true,
+        "smart_target": true,
+        "launch_at_login": false
+      },
+      "entries": [
+        {
+          "id": 1,
+          "word": "Claude Code",
+          "sounds_like": [
+            "cloud code"
+          ]
+        },
+        {
+          "id": 2,
+          "word": "Jev",
+          "sounds_like": [
+            "jeff"
+          ]
+        }
+      ],
+      "snippets": [
+        {
+          "id": 1,
+          "trigger": "my signature",
+          "text": "Hua\nFacilities"
+        },
+        {
+          "id": 2,
+          "trigger": "ticket signoff",
+          "text": "Thanks,\nTeam"
+        }
+      ],
+      "context": {
+        "before": "",
+        "after": "",
+        "selected": "",
+        "app": "editor",
+        "title": "",
+        "hwnd": 0,
+        "focus_id": [],
+        "protected": false,
+        "site": "",
+        "category": "other",
+        "visible": ""
+      },
+      "speech": null
+    },
+    "expected": {
+      "text": "Unicode Straße and Αθήνα.",
+      "source": "Unicode Straße and Αθήνα.",
+      "edited": false,
+      "seconds": 0,
+      "warning": "",
+      "style": "natural"
+    }
+  },
+  {
+    "op": "process",
+    "args": {
+      "raw": "Unicode Straße and Αθήνα.",
+      "settings": {
+        "hotkey": "163",
+        "device": "gpu",
+        "speech_model": "bark_pro",
+        "speech_language": "auto",
+        "ai_editing": false,
+        "ai_context": true,
+        "writing_style": "verbatim",
+        "writing_instructions": "",
+        "writing_sample": "",
+        "app_styles": {},
+        "custom_transforms": {},
+        "command_hotkey": "",
+        "ai_timeout": 18,
+        "auto_paste": true,
+        "learn_corrections": true,
+        "learning_countdown": 10,
+        "richer_context": true,
+        "preload_rewriter": false,
+        "writer_idle_minutes": 10,
+        "writer_gpu_gb": 10,
+        "quick_shortcuts": {
+          "restore": "17+18+8"
+        },
+        "microphone": "",
+        "remove_fillers": true,
+        "trailing_space": true,
+        "sounds": true,
+        "restore_clipboard": true,
+        "keep_mic_warm": true,
+        "mute_audio": true,
+        "match_context": true,
+        "smart_target": true,
+        "launch_at_login": false
+      },
+      "entries": [
+        {
+          "id": 1,
+          "word": "Claude Code",
+          "sounds_like": [
+            "cloud code"
+          ]
+        },
+        {
+          "id": 2,
+          "word": "Jev",
+          "sounds_like": [
+            "jeff"
+          ]
+        }
+      ],
+      "snippets": [
+        {
+          "id": 1,
+          "trigger": "my signature",
+          "text": "Hua\nFacilities"
+        },
+        {
+          "id": 2,
+          "trigger": "ticket signoff",
+          "text": "Thanks,\nTeam"
+        }
+      ],
+      "context": {
+        "before": "",
+        "after": "",
+        "selected": "",
+        "app": "editor",
+        "title": "",
+        "hwnd": 0,
+        "focus_id": [],
+        "protected": false,
+        "site": "",
+        "category": "other",
+        "visible": ""
+      },
+      "speech": null
+    },
+    "expected": {
+      "text": "Unicode Straße and Αθήνα.",
+      "source": "Unicode Straße and Αθήνα.",
+      "edited": false,
+      "seconds": 0,
+      "warning": "",
+      "style": "verbatim"
+    }
+  },
+  {
+    "op": "process",
+    "args": {
+      "raw": "Unicode Straße and Αθήνα.",
+      "settings": {
+        "hotkey": "163",
+        "device": "gpu",
+        "speech_model": "bark_pro",
+        "speech_language": "auto",
+        "ai_editing": false,
+        "ai_context": true,
+        "writing_style": "natural",
+        "writing_instructions": "",
+        "writing_sample": "",
+        "app_styles": {},
+        "custom_transforms": {},
+        "command_hotkey": "",
+        "ai_timeout": 18,
+        "auto_paste": true,
+        "learn_corrections": true,
+        "learning_countdown": 10,
+        "richer_context": true,
+        "preload_rewriter": false,
+        "writer_idle_minutes": 10,
+        "writer_gpu_gb": 10,
+        "quick_shortcuts": {
+          "restore": "17+18+8"
+        },
+        "microphone": "",
+        "remove_fillers": true,
+        "trailing_space": true,
+        "sounds": true,
+        "restore_clipboard": true,
+        "keep_mic_warm": true,
+        "mute_audio": true,
+        "match_context": true,
+        "smart_target": true,
+        "launch_at_login": false
+      },
+      "entries": [
+        {
+          "id": 1,
+          "word": "Claude Code",
+          "sounds_like": [
+            "cloud code"
+          ]
+        },
+        {
+          "id": 2,
+          "word": "Jev",
+          "sounds_like": [
+            "jeff"
+          ]
+        }
+      ],
+      "snippets": [
+        {
+          "id": 1,
+          "trigger": "my signature",
+          "text": "Hua\nFacilities"
+        },
+        {
+          "id": 2,
+          "trigger": "ticket signoff",
+          "text": "Thanks,\nTeam"
+        }
+      ],
+      "context": {
+        "before": "",
+        "after": "",
+        "selected": "",
+        "app": "editor",
+        "title": "",
+        "hwnd": 0,
+        "focus_id": [],
+        "protected": true,
+        "site": "",
+        "category": "other",
+        "visible": ""
+      },
+      "speech": null
+    },
+    "expected": {
+      "text": "Unicode Straße and Αθήνα.",
+      "source": "Unicode Straße and Αθήνα.",
+      "edited": false,
+      "seconds": 0,
+      "warning": "",
+      "style": "natural"
+    }
+  },
+  {
+    "op": "process",
+    "args": {
+      "raw": "Use ticket signoff and my signature.",
+      "settings": {
+        "hotkey": "163",
+        "device": "gpu",
+        "speech_model": "bark_pro",
+        "speech_language": "auto",
+        "ai_editing": false,
+        "ai_context": true,
+        "writing_style": "natural",
+        "writing_instructions": "",
+        "writing_sample": "",
+        "app_styles": {},
+        "custom_transforms": {},
+        "command_hotkey": "",
+        "ai_timeout": 18,
+        "auto_paste": true,
+        "learn_corrections": true,
+        "learning_countdown": 10,
+        "richer_context": true,
+        "preload_rewriter": false,
+        "writer_idle_minutes": 10,
+        "writer_gpu_gb": 10,
+        "quick_shortcuts": {
+          "restore": "17+18+8"
+        },
+        "microphone": "",
+        "remove_fillers": true,
+        "trailing_space": true,
+        "sounds": true,
+        "restore_clipboard": true,
+        "keep_mic_warm": true,
+        "mute_audio": true,
+        "match_context": true,
+        "smart_target": true,
+        "launch_at_login": false
+      },
+      "entries": [
+        {
+          "id": 1,
+          "word": "Claude Code",
+          "sounds_like": [
+            "cloud code"
+          ]
+        },
+        {
+          "id": 2,
+          "word": "Jev",
+          "sounds_like": [
+            "jeff"
+          ]
+        }
+      ],
+      "snippets": [
+        {
+          "id": 1,
+          "trigger": "my signature",
+          "text": "Hua\nFacilities"
+        },
+        {
+          "id": 2,
+          "trigger": "ticket signoff",
+          "text": "Thanks,\nTeam"
+        }
+      ],
+      "context": {
+        "before": "",
+        "after": "",
+        "selected": "",
+        "app": "editor",
+        "title": "",
+        "hwnd": 0,
+        "focus_id": [],
+        "protected": false,
+        "site": "",
+        "category": "other",
+        "visible": ""
+      },
+      "speech": null
+    },
+    "expected": {
+      "text": "Use Thanks,\nTeam and Hua\nFacilities.",
+      "source": "Use ticket signoff and my signature.",
+      "edited": true,
+      "seconds": 0,
+      "warning": "",
+      "style": "natural"
+    }
+  },
+  {
+    "op": "process",
+    "args": {
+      "raw": "Use ticket signoff and my signature.",
+      "settings": {
+        "hotkey": "163",
+        "device": "gpu",
+        "speech_model": "bark_pro",
+        "speech_language": "auto",
+        "ai_editing": false,
+        "ai_context": true,
+        "writing_style": "verbatim",
+        "writing_instructions": "",
+        "writing_sample": "",
+        "app_styles": {},
+        "custom_transforms": {},
+        "command_hotkey": "",
+        "ai_timeout": 18,
+        "auto_paste": true,
+        "learn_corrections": true,
+        "learning_countdown": 10,
+        "richer_context": true,
+        "preload_rewriter": false,
+        "writer_idle_minutes": 10,
+        "writer_gpu_gb": 10,
+        "quick_shortcuts": {
+          "restore": "17+18+8"
+        },
+        "microphone": "",
+        "remove_fillers": true,
+        "trailing_space": true,
+        "sounds": true,
+        "restore_clipboard": true,
+        "keep_mic_warm": true,
+        "mute_audio": true,
+        "match_context": true,
+        "smart_target": true,
+        "launch_at_login": false
+      },
+      "entries": [
+        {
+          "id": 1,
+          "word": "Claude Code",
+          "sounds_like": [
+            "cloud code"
+          ]
+        },
+        {
+          "id": 2,
+          "word": "Jev",
+          "sounds_like": [
+            "jeff"
+          ]
+        }
+      ],
+      "snippets": [
+        {
+          "id": 1,
+          "trigger": "my signature",
+          "text": "Hua\nFacilities"
+        },
+        {
+          "id": 2,
+          "trigger": "ticket signoff",
+          "text": "Thanks,\nTeam"
+        }
+      ],
+      "context": {
+        "before": "",
+        "after": "",
+        "selected": "",
+        "app": "editor",
+        "title": "",
+        "hwnd": 0,
+        "focus_id": [],
+        "protected": false,
+        "site": "",
+        "category": "other",
+        "visible": ""
+      },
+      "speech": null
+    },
+    "expected": {
+      "text": "Use ticket signoff and my signature.",
+      "source": "Use ticket signoff and my signature.",
+      "edited": false,
+      "seconds": 0,
+      "warning": "",
+      "style": "verbatim"
+    }
+  },
+  {
+    "op": "process",
+    "args": {
+      "raw": "Use ticket signoff and my signature.",
+      "settings": {
+        "hotkey": "163",
+        "device": "gpu",
+        "speech_model": "bark_pro",
+        "speech_language": "auto",
+        "ai_editing": false,
+        "ai_context": true,
+        "writing_style": "natural",
+        "writing_instructions": "",
+        "writing_sample": "",
+        "app_styles": {},
+        "custom_transforms": {},
+        "command_hotkey": "",
+        "ai_timeout": 18,
+        "auto_paste": true,
+        "learn_corrections": true,
+        "learning_countdown": 10,
+        "richer_context": true,
+        "preload_rewriter": false,
+        "writer_idle_minutes": 10,
+        "writer_gpu_gb": 10,
+        "quick_shortcuts": {
+          "restore": "17+18+8"
+        },
+        "microphone": "",
+        "remove_fillers": true,
+        "trailing_space": true,
+        "sounds": true,
+        "restore_clipboard": true,
+        "keep_mic_warm": true,
+        "mute_audio": true,
+        "match_context": true,
+        "smart_target": true,
+        "launch_at_login": false
+      },
+      "entries": [
+        {
+          "id": 1,
+          "word": "Claude Code",
+          "sounds_like": [
+            "cloud code"
+          ]
+        },
+        {
+          "id": 2,
+          "word": "Jev",
+          "sounds_like": [
+            "jeff"
+          ]
+        }
+      ],
+      "snippets": [
+        {
+          "id": 1,
+          "trigger": "my signature",
+          "text": "Hua\nFacilities"
+        },
+        {
+          "id": 2,
+          "trigger": "ticket signoff",
+          "text": "Thanks,\nTeam"
+        }
+      ],
+      "context": {
+        "before": "",
+        "after": "",
+        "selected": "",
+        "app": "editor",
+        "title": "",
+        "hwnd": 0,
+        "focus_id": [],
+        "protected": true,
+        "site": "",
+        "category": "other",
+        "visible": ""
+      },
+      "speech": null
+    },
+    "expected": {
+      "text": "Use ticket signoff and my signature.",
+      "source": "Use ticket signoff and my signature.",
+      "edited": false,
+      "seconds": 0,
+      "warning": "",
+      "style": "natural"
+    }
+  },
+  {
+    "op": "process",
+    "args": {
+      "raw": "Ask jeff.",
+      "settings": {
+        "hotkey": "163",
+        "device": "gpu",
+        "speech_model": "bark_pro",
+        "speech_language": "auto",
+        "ai_editing": false,
+        "ai_context": true,
+        "writing_style": "natural",
+        "writing_instructions": "",
+        "writing_sample": "",
+        "app_styles": {},
+        "custom_transforms": {},
+        "command_hotkey": "",
+        "ai_timeout": 18,
+        "auto_paste": true,
+        "learn_corrections": true,
+        "learning_countdown": 10,
+        "richer_context": true,
+        "preload_rewriter": false,
+        "writer_idle_minutes": 10,
+        "writer_gpu_gb": 10,
+        "quick_shortcuts": {
+          "restore": "17+18+8"
+        },
+        "microphone": "",
+        "remove_fillers": true,
+        "trailing_space": true,
+        "sounds": true,
+        "restore_clipboard": true,
+        "keep_mic_warm": true,
+        "mute_audio": true,
+        "match_context": true,
+        "smart_target": true,
+        "launch_at_login": false
+      },
+      "entries": [
+        {
+          "id": 1,
+          "word": "Claude Code",
+          "sounds_like": [
+            "cloud code"
+          ]
+        },
+        {
+          "id": 2,
+          "word": "Jev",
+          "sounds_like": [
+            "jeff"
+          ]
+        }
+      ],
+      "snippets": [
+        {
+          "id": 1,
+          "trigger": "my signature",
+          "text": "Hua\nFacilities"
+        },
+        {
+          "id": 2,
+          "trigger": "ticket signoff",
+          "text": "Thanks,\nTeam"
+        }
+      ],
+      "context": {
+        "before": "",
+        "after": "",
+        "selected": "",
+        "app": "editor",
+        "title": "",
+        "hwnd": 0,
+        "focus_id": [],
+        "protected": false,
+        "site": "",
+        "category": "other",
+        "visible": ""
+      },
+      "speech": null
+    },
+    "expected": {
+      "text": "Ask Jev.",
+      "source": "Ask Jev.",
+      "edited": false,
+      "seconds": 0,
+      "warning": "",
+      "style": "natural"
+    }
+  },
+  {
+    "op": "process",
+    "args": {
+      "raw": "Ask jeff.",
+      "settings": {
+        "hotkey": "163",
+        "device": "gpu",
+        "speech_model": "bark_pro",
+        "speech_language": "auto",
+        "ai_editing": false,
+        "ai_context": true,
+        "writing_style": "verbatim",
+        "writing_instructions": "",
+        "writing_sample": "",
+        "app_styles": {},
+        "custom_transforms": {},
+        "command_hotkey": "",
+        "ai_timeout": 18,
+        "auto_paste": true,
+        "learn_corrections": true,
+        "learning_countdown": 10,
+        "richer_context": true,
+        "preload_rewriter": false,
+        "writer_idle_minutes": 10,
+        "writer_gpu_gb": 10,
+        "quick_shortcuts": {
+          "restore": "17+18+8"
+        },
+        "microphone": "",
+        "remove_fillers": true,
+        "trailing_space": true,
+        "sounds": true,
+        "restore_clipboard": true,
+        "keep_mic_warm": true,
+        "mute_audio": true,
+        "match_context": true,
+        "smart_target": true,
+        "launch_at_login": false
+      },
+      "entries": [
+        {
+          "id": 1,
+          "word": "Claude Code",
+          "sounds_like": [
+            "cloud code"
+          ]
+        },
+        {
+          "id": 2,
+          "word": "Jev",
+          "sounds_like": [
+            "jeff"
+          ]
+        }
+      ],
+      "snippets": [
+        {
+          "id": 1,
+          "trigger": "my signature",
+          "text": "Hua\nFacilities"
+        },
+        {
+          "id": 2,
+          "trigger": "ticket signoff",
+          "text": "Thanks,\nTeam"
+        }
+      ],
+      "context": {
+        "before": "",
+        "after": "",
+        "selected": "",
+        "app": "editor",
+        "title": "",
+        "hwnd": 0,
+        "focus_id": [],
+        "protected": false,
+        "site": "",
+        "category": "other",
+        "visible": ""
+      },
+      "speech": null
+    },
+    "expected": {
+      "text": "Ask jeff.",
+      "source": "Ask jeff.",
+      "edited": false,
+      "seconds": 0,
+      "warning": "",
+      "style": "verbatim"
+    }
+  },
+  {
+    "op": "process",
+    "args": {
+      "raw": "Ask jeff.",
+      "settings": {
+        "hotkey": "163",
+        "device": "gpu",
+        "speech_model": "bark_pro",
+        "speech_language": "auto",
+        "ai_editing": false,
+        "ai_context": true,
+        "writing_style": "natural",
+        "writing_instructions": "",
+        "writing_sample": "",
+        "app_styles": {},
+        "custom_transforms": {},
+        "command_hotkey": "",
+        "ai_timeout": 18,
+        "auto_paste": true,
+        "learn_corrections": true,
+        "learning_countdown": 10,
+        "richer_context": true,
+        "preload_rewriter": false,
+        "writer_idle_minutes": 10,
+        "writer_gpu_gb": 10,
+        "quick_shortcuts": {
+          "restore": "17+18+8"
+        },
+        "microphone": "",
+        "remove_fillers": true,
+        "trailing_space": true,
+        "sounds": true,
+        "restore_clipboard": true,
+        "keep_mic_warm": true,
+        "mute_audio": true,
+        "match_context": true,
+        "smart_target": true,
+        "launch_at_login": false
+      },
+      "entries": [
+        {
+          "id": 1,
+          "word": "Claude Code",
+          "sounds_like": [
+            "cloud code"
+          ]
+        },
+        {
+          "id": 2,
+          "word": "Jev",
+          "sounds_like": [
+            "jeff"
+          ]
+        }
+      ],
+      "snippets": [
+        {
+          "id": 1,
+          "trigger": "my signature",
+          "text": "Hua\nFacilities"
+        },
+        {
+          "id": 2,
+          "trigger": "ticket signoff",
+          "text": "Thanks,\nTeam"
+        }
+      ],
+      "context": {
+        "before": "",
+        "after": "",
+        "selected": "",
+        "app": "editor",
+        "title": "",
+        "hwnd": 0,
+        "focus_id": [],
+        "protected": true,
+        "site": "",
+        "category": "other",
+        "visible": ""
+      },
+      "speech": null
+    },
+    "expected": {
+      "text": "Ask jeff.",
+      "source": "Ask jeff.",
+      "edited": false,
+      "seconds": 0,
+      "warning": "",
+      "style": "natural"
+    }
+  },
+  {
+    "op": "words",
+    "args": {
+      "text": "Straße café Ⅻ ² 123 café́"
+    },
+    "expected": [
+      "strasse",
+      "café",
+      "ⅻ",
+      "²",
+      "café"
+    ]
+  },
+  {
+    "op": "words",
+    "args": {
+      "text": "don’t don't underscore_word Αθήνα"
+    },
+    "expected": [
+      "don’t",
+      "don't",
+      "underscore",
+      "word",
+      "αθήνα"
+    ]
+  },
+  {
+    "op": "words",
+    "args": {
+      "text": "Twelve items."
+    },
+    "expected": [
+      "twelve",
+      "items"
+    ]
+  },
+  {
+    "op": "ratio",
+    "args": {
+      "source": "tide",
+      "candidate": "diet"
+    },
+    "expected": 0.25
+  },
+  {
+    "op": "ratio",
+    "args": {
+      "source": "qabxcd",
+      "candidate": "abycdf"
+    },
+    "expected": 0.6666666666666666
+  },
+  {
+    "op": "ratio",
+    "args": {
+      "source": "ab",
+      "candidate": "acab"
+    },
+    "expected": 0.6666666666666666
+  },
+  {
+    "op": "ratio",
+    "args": {
+      "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "candidate": "baaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "expected": 0.0
+  },
+  {
+    "op": "ratio",
+    "args": {
+      "source": "",
+      "candidate": ""
+    },
+    "expected": 1.0
+  },
+  {
+    "op": "ratio",
+    "args": {
+      "source": "ααß",
+      "candidate": "αß"
+    },
+    "expected": 0.8
+  },
+  {
+    "op": "prompt",
+    "args": {
+      "before": "αααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααα",
+      "after": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+      "selected": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "app": "editor",
+      "title": "Window",
+      "hwnd": 0,
+      "focus_id": [],
+      "protected": false,
+      "site": "",
+      "category": "other",
+      "visible": ""
+    },
+    "expected": "αααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααααα\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz\nApp: editor\nWindow: Window"
+  }
+]

@@ -5,11 +5,14 @@ param([int]$Days = 3)
 $data = Join-Path $env:APPDATA 'Herro'
 Write-Host "== Windows crash records for Python/Herro (last $Days days)" -ForegroundColor Cyan
 $events = Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Id = 1000; StartTime = (Get-Date).AddDays(-$Days) } -ErrorAction SilentlyContinue |
-    Where-Object { $_.Message -match 'pythonw?\.exe' }
+    Where-Object {
+        $_.Message -match 'pythonw?\.exe' -and
+        $_.Message -notmatch 'Faulting application path: [^\r\n]*(?:Epic Games|UE_|Blender|Houdini)'
+    }
 if (-not $events) { Write-Host 'none' }
 foreach ($e in $events) {
     $m = $e.Message
-    $module = [regex]::Match($m, 'Faulting module name: ([^,]+)').Groups[1].Value
+    $module = [regex]::Match($m, 'Faulting module name: ([^,\r\n]+)').Groups[1].Value
     $code = [regex]::Match($m, 'Exception code: (\S+)').Groups[1].Value
     $start = [regex]::Match($m, 'Faulting application start time: 0x(\S+)').Groups[1].Value
     $started = if ($start) { [DateTime]::FromFileTime([Convert]::ToInt64($start, 16)).ToString('MM-dd HH:mm:ss') } else { '?' }

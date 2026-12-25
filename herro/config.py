@@ -5,25 +5,47 @@ import json
 import logging
 import os
 import sys
-from dataclasses import asdict, dataclass, fields
+from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 
 APP_NAME = "Herro"
-APP_DIR = Path(os.environ.get("APPDATA", Path.home())) / APP_NAME
+APP_DIR = Path(os.environ["HERRO_PROFILE"]) if os.environ.get("HERRO_PROFILE") else Path(os.environ.get("APPDATA", Path.home())) / APP_NAME
 APP_DIR.mkdir(parents=True, exist_ok=True)
 DB_PATH = APP_DIR / "herro.db"
 SETTINGS_PATH = APP_DIR / "settings.json"
 LOG_PATH = APP_DIR / "herro.log"
 
-DEVICES = {"gpu": "GPU (DirectML)", "cpu": "CPU (int8)"}
+DEVICES = {"gpu": "GPU (CPU if unavailable)", "cpu": "CPU"}
+SPEECH_MODELS = {"bark_pro": "Bark 3.0 Pro (English)", "bark_pro_int8": "Bark 3.0 Pro INT8 (CPU, lower RAM)", "whisper_turbo": "Whisper Turbo (multilingual)"}
 
 log = logging.getLogger("herro")
 
 
 @dataclass
 class Settings:
+    appearance: str = "system"
     hotkey: str = "163"  # virtual-key codes joined by "+"; 163 = Right Ctrl
     device: str = "gpu"
+    speech_model: str = "bark_pro"
+    speech_language: str = "auto"
+    ai_editing: bool = False  # legacy preference; writing models have been removed
+    ai_context: bool = True
+    writing_style: str = "natural"
+    writing_instructions: str = ""
+    writing_sample: str = ""
+    app_styles: dict[str, str] = field(default_factory=dict)
+    custom_transforms: dict[str, str] = field(default_factory=dict)
+    command_hotkey: str = ""  # retired AI voice-edit shortcut
+    ai_timeout: float = 18
+    auto_paste: bool = True
+    learn_corrections: bool = True
+    learning_countdown: int = 10
+    richer_context: bool = True
+    preload_rewriter: bool = False
+    writer_idle_minutes: int = 10
+    writer_gpu_gb: float = 10
+    quick_shortcuts: dict[str, str] = field(default_factory=lambda: {
+        'restore': '17+18+8'})
     microphone: str = ""  # empty = Windows default input
     remove_fillers: bool = True
     trailing_space: bool = True
@@ -43,6 +65,8 @@ class Settings:
             return cls()
         known = {f.name for f in fields(cls)}
         s = cls(**{k: v for k, v in data.items() if k in known})
+        if s.appearance not in ("system", "light", "dark"):
+            s.appearance = "system"
         from .hotkey import Hotkey
 
         try:
@@ -51,6 +75,58 @@ class Settings:
             s.hotkey = cls.hotkey
         if s.device not in DEVICES:
             s.device = cls.device
+        if s.speech_model not in SPEECH_MODELS:
+            s.speech_model = cls.speech_model
+        if not isinstance(s.speech_language, str) or not s.speech_language.isalpha() or len(s.speech_language) > 4:
+            s.speech_language = "auto"
+        s.speech_language = s.speech_language.lower()
+        from .writing import STYLES
+
+        if not isinstance(s.writing_style, str) or s.writing_style not in STYLES:
+            s.writing_style = cls.writing_style
+        for name in ("writing_instructions", "writing_sample"):
+            if not isinstance(getattr(s, name), str):
+                setattr(s, name, "")
+        if not isinstance(s.app_styles, dict):
+            s.app_styles = {}
+        s.app_styles = {k.casefold(): v for k, v in s.app_styles.items()
+                        if isinstance(k, str) and isinstance(v, str) and v in STYLES}
+        if not isinstance(s.custom_transforms, dict):
+            s.custom_transforms = {}
+        s.custom_transforms = {k[:80]: v[:2000] for k, v in s.custom_transforms.items()
+                               if isinstance(k, str) and isinstance(v, str) and k.strip() and v.strip()}
+        try:
+            s.command_hotkey = str(Hotkey.parse(s.command_hotkey)) if s.command_hotkey else ""
+        except (ValueError, TypeError, AttributeError):
+            s.command_hotkey = cls.command_hotkey
+        if s.command_hotkey and Hotkey.parse(s.command_hotkey).keys == Hotkey.parse(s.hotkey).keys:
+            s.command_hotkey = ""  # never let two listeners claim the same shortcut
+        if not isinstance(s.ai_timeout, (int, float)) or isinstance(s.ai_timeout, bool):
+            s.ai_timeout = cls.ai_timeout
+        s.ai_timeout = min(45, max(3, s.ai_timeout))
+        for name in ("ai_editing", "ai_context", "auto_paste", "learn_corrections", "richer_context", "preload_rewriter"):
+            if not isinstance(getattr(s, name), bool):
+                setattr(s, name, getattr(cls, name))
+        for name, low, high in [('learning_countdown', 5, 60), ('writer_idle_minutes', 1, 120), ('writer_gpu_gb', 0, 16)]:
+            value = getattr(s, name)
+            setattr(s, name, min(high, max(low, value)) if type(value) in (int, float) else getattr(cls, name))
+        # Retired AI tools cannot claim shortcuts or preload from an older profile.
+        s.ai_editing = False
+        s.preload_rewriter = False
+        s.command_hotkey = ""
+        bindings = s.quick_shortcuts if isinstance(s.quick_shortcuts, dict) else {}
+        bindings = {key: value for key, value in bindings.items() if key == 'restore'}
+        seen = {Hotkey.parse(s.hotkey).keys, Hotkey.parse(s.command_hotkey).keys if s.command_hotkey else ()}
+        s.quick_shortcuts = {}
+        for action, spec in bindings.items():
+            try:
+                key = Hotkey.parse(spec) if spec else None
+                if isinstance(action, str) and (key is None or key.keys not in seen):
+                    s.quick_shortcuts[action] = str(key) if key else ''
+                    if key:
+                        seen.add(key.keys)
+            except (ValueError, TypeError, AttributeError):
+                continue
         return s
 
     def save(self) -> None:

@@ -10,11 +10,11 @@ from PySide6.QtCore import QRectF, Qt, QTimer
 from PySide6.QtGui import QColor, QCursor, QFont, QFontMetrics, QGuiApplication, QPainter, QPen
 from PySide6.QtWidgets import QWidget
 
-BARS = 22
-PILL_H = 40
-BG = QColor(24, 22, 20, 235)
-ACCENT = QColor("#FFB200")  # Chinese Yellow
-SOFT = QColor(255, 248, 243)
+BARS = 10
+PILL_H = 30
+BG = QColor("#000000")
+BORDER = QColor("#30302f")
+SOFT = QColor("#ffffff")
 
 
 class Hud(QWidget):
@@ -37,22 +37,29 @@ class Hud(QWidget):
         self._smooth = 0.0
         self._timer = QTimer(self, interval=16, timeout=self._tick)
         self._hide_timer = QTimer(self, singleShot=True, timeout=self.hide_now)
-        self._font = QFont("Segoe UI Variable Text", 9)
-        self._font.setWeight(QFont.Weight.DemiBold)
+        self._font = QFont(QGuiApplication.font())
+        self._font.setFamilies(["Figtree", "Segoe UI"])
+        self._font.setPixelSize(15)
+        self._font.setWeight(QFont.Weight.Normal)
+        if hasattr(self._font, "setFeature"):
+            self._font.setFeature(QFont.Tag.fromString("salt"), 1)
 
     # public API ------------------------------------------------------------
-    def listening(self, locked: bool = False) -> None:
+    def listening(self, locked: bool = False, command: bool = False) -> None:
+        self._command = command
         if self._mode not in ("listening", "locked"):
             self._levels.extend([0.0] * BARS)
-        self._show("locked" if locked else "listening", 160)
+        self._show("locked" if locked else "listening", 103 if locked or command else 73)
 
     def working(self) -> None:
-        self._show("working", 96)
+        self._show("working", 98)
 
     def message(self, text: str, ms: int = 1800) -> None:
         self._message = text
-        width = QFontMetrics(self._font).horizontalAdvance(text) + 44
-        self._show("message", max(120, width))
+        screen = QGuiApplication.screenAt(QCursor.pos()) or QGuiApplication.primaryScreen()
+        available = screen.availableGeometry().width() - 48 if screen else 600
+        width = QFontMetrics(self._font).horizontalAdvance(text) + 28
+        self._show("message", min(max(91, width), max(91, min(600, available))))
         self._hide_timer.start(ms)
 
     def hide_now(self) -> None:
@@ -100,37 +107,54 @@ class Hud(QWidget):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         r = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
-        p.setPen(QPen(QColor(255, 255, 255, 28), 1))
+        p.setPen(QPen(BORDER, 1))
         p.setBrush(BG)
         p.drawRoundedRect(r, r.height() / 2, r.height() / 2)
         p.setPen(Qt.PenStyle.NoPen)
 
         if self._mode in ("listening", "locked"):
-            # recording dot
-            pulse = 0.55 + 0.45 * math.sin(self._phase * 5)
-            dot = QColor(ACCENT)
-            dot.setAlphaF(pulse if self._mode == "listening" else 1.0)
-            p.setBrush(dot)
-            if self._mode == "locked":
-                p.drawRoundedRect(QRectF(14, r.center().y() - 5, 10, 10), 2.5, 2.5)  # "stop" square
-            else:
-                p.drawEllipse(QRectF(14, r.center().y() - 5, 10, 10))
-            x0, bw, gap = 34.0, 3.0, 2.6
+            # The ten white bars match Flow's compact recording indicator.
+            # Hands-free retains a status glyph; this window remains input-transparent.
+            bw, gap = 2.0, 2.0
+            wave_width = BARS * bw + (BARS - 1) * gap
+            has_label = getattr(self, "_command", False)
+            x0 = 13.0 if self._mode == "locked" or has_label else (r.width() - wave_width) / 2
             for i, lvl in enumerate(self._levels):
-                h = 3 + lvl * (r.height() - 16)
-                c = QColor(SOFT)
-                c.setAlphaF(0.35 + 0.65 * (i + 1) / BARS)
-                p.setBrush(c)
+                h = 3 + lvl * 15
+                p.setBrush(SOFT)
                 p.drawRoundedRect(QRectF(x0 + i * (bw + gap), r.center().y() - h / 2, bw, h), 1.5, 1.5)
+            if self._mode == "locked":
+                cx, cy = r.right() - 21, r.center().y()
+                p.setPen(QPen(SOFT, 1.4))
+                p.setBrush(Qt.BrushStyle.NoBrush)
+                p.drawEllipse(QRectF(cx - 8, cy - 8, 16, 16))
+                p.setPen(Qt.PenStyle.NoPen)
+                p.setBrush(SOFT)
+                p.drawRoundedRect(QRectF(cx - 3, cy - 3, 6, 6), 0.8, 0.8)
+            elif has_label:
+                p.setPen(SOFT)
+                p.setFont(self._font)
+                p.drawText(QRectF(61, 0, 32, r.height()), Qt.AlignmentFlag.AlignCenter, "Edit")
         elif self._mode == "working":
-            for i in range(3):
-                a = 0.3 + 0.7 * max(0.0, math.sin(self._phase * 7 - i * 0.9))
-                c = QColor(ACCENT)
+            # Flow's processing state keeps the waveform and adds eight spokes.
+            bw, gap, x0 = 2.0, 2.0, 13.0
+            for i in range(BARS):
+                h = 3 + 5 * (0.5 + 0.5 * math.sin(self._phase * 4 - i * 0.6))
+                p.setBrush(SOFT)
+                p.drawRoundedRect(QRectF(x0 + i * (bw + gap), r.center().y() - h / 2, bw, h), 1, 1)
+            for i in range(8):
+                a = 0.2 + 0.8 * ((i / 8 - self._phase / 1.1) % 1)
+                c = QColor(SOFT)
                 c.setAlphaF(a)
+                p.save()
+                p.translate(r.right() - 20, r.center().y())
+                p.rotate(i * 45)
                 p.setBrush(c)
-                p.drawEllipse(QRectF(r.center().x() - 17 + i * 14, r.center().y() - 4, 8, 8))
+                p.drawRoundedRect(QRectF(-1, -8, 2, 5), 1, 1)
+                p.restore()
         elif self._mode == "message":
             p.setPen(SOFT)
             p.setFont(self._font)
-            p.drawText(r, Qt.AlignmentFlag.AlignCenter, self._message)
+            text = QFontMetrics(self._font).elidedText(self._message, Qt.TextElideMode.ElideRight, self.width() - 28)
+            p.drawText(r, Qt.AlignmentFlag.AlignCenter, text)
         p.end()

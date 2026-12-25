@@ -57,3 +57,15 @@ def test_names_and_dictionary_words_keep_capitals():
 def test_without_spell_checker_only_common_words_change():
     assert fit("Quick fix.", S("a ", " here")) == "Quick fix"
     assert fit("Some fix.", S("a ", " here")) == "some fix"
+
+
+def test_bullet_list_starts_sentence():
+    assert fit("check the logs.", S("- ", "")) == "Check the logs. "
+    assert fit("second item.", S("First\n  * ", "")) == "Second item. "
+    assert fit("third item.", S("• ", "")) == "Third item. "
+
+
+def test_mixed_case_dictionary_word_at_sentence_start():
+    assert fit("iPhone is ready.", S("Done. ", ""), keep={"iPhone"}) == "iPhone is ready. "
+    assert fit("would that work?", S("Done. ", ""), keep={"would"}) == "Would that work? "
+

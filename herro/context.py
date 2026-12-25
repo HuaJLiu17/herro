@@ -36,20 +36,38 @@ who whom whose why will with within without would yeah yes yet you your yours yo
 actually again already anyway basically because currently definitely especially exactly finally first
 generally hopefully instead just literally mostly obviously probably quickly really recently second
 simply specifically suddenly then therefore third totally typically ultimately
+add added adding adds ask asked asking asks build building builds built call called calling calls
+change changed changes changing check checked checking checks close closed closes closing come came
+comes coming create created creates creating delete deleted deletes deleting fail failed failing fails
+find finding finds found fix fixed fixes fixing gave given gives giving help helped helping helps
+keep keeping keeps kept knew know knowing known knows left look looked looking looks mean meaning
+means meant move moved moves moving open opened opening opens pass passed passes passing play played
+playing plays put puts putting ran read reading reads remove removed removes removing run running runs
+send sending sends sent set sets setting show showed showing shows start started starting starts
+stop stopped stopping stops take taken takes taking tell telling tells told test tested testing tests
+tried tries try trying turn turned turning turns update updated updates updating wait waited waiting
+waits work worked working works write writes writing written wrote
+able available big different high important long low old possible short small
 """.split())
 
 _SENTENCE_END = re.compile(r"[.!?…][\"'”’)\]]*$")
+_BULLET_START = re.compile(r"(?:^|\n)[ \t]*[-*•][ \t]+$")
 _NO_SPACE_AFTER = set("([{\"'“‘/-–—\n\t ")
 _ATTACHES_LEFT = set(",.;:!?)]}\"'”’%…")
 _END_PUNCT = ".!?,;:"
 
 
 def _starts_sentence(before: str) -> bool:
+    if _BULLET_START.search(before):
+        return True
     text = before.rstrip(" \t")
     return not text or text.endswith("\n") or bool(_SENTENCE_END.search(text))
 
 
-def _capitalize(text: str) -> str:
+def _capitalize(text: str, keep: set[str] = frozenset()) -> str:
+    first = text.split()[0].rstrip(".,!?;:\"'”’)]}") if text.split() else ""
+    if first and first in keep and first[0].islower() and not (first.isalpha() and first.islower()):
+        return text
     return text[:1].upper() + text[1:]
 
 
@@ -85,7 +103,7 @@ def fit(text: str, ctx: Surroundings | None, trailing_space: bool = True, is_wor
 
     before, after = ctx.before, ctx.after
     if _starts_sentence(before):
-        text = _capitalize(text)
+        text = _capitalize(text, keep)
     else:
         text = _lowercase_first_word(text, is_word, keep)
 
