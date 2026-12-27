@@ -1,10 +1,11 @@
 //! Watches the keyboard for the dictation shortcut.
 //!
 //! This runs as a second copy of Herro (`Herro --keys`), so a problem here can
-//! never slow down typing or take the app down. It only listens. It cannot
-//! block or change a key. It speaks the same JSON lines as the Windows helper,
-//! and it stores Windows key numbers so both computers share one settings
-//! format and one set of shortcut rules.
+//! never take the app down. It keeps the shortcut itself away from other apps,
+//! as on Windows: a mouse side button that reached them would undo the user's
+//! highlight before the dictation could replace it. It changes no other key. It
+//! speaks the same JSON lines as the Windows helper, and it stores Windows key
+//! numbers so both computers share one settings format and one set of rules.
 use super::ffi::{self, CFTypeRef, Cf};
 use herro_core::hotkey::{HandleResult, HookEvent, Hotkey, HotkeyState};
 use serde_json::{Value, json};
@@ -204,7 +205,8 @@ impl State {
         }
     }
 
-    fn key(&mut self, message: u32, vk: u16) {
+    /// True when the press belongs to a shortcut and no other app may see it.
+    fn key(&mut self, message: u32, vk: u16) -> bool {
         let now = self.started.elapsed().as_secs_f64();
         let capturing = self.dictation.is_capturing();
         if message == DOWN && !capturing {
@@ -213,19 +215,22 @@ impl State {
                 restore.prune(vk, physically_down);
             }
         }
-        let HandleResult { events, .. } = self.dictation.handle(message, vk, 0, now);
+        let HandleResult {
+            events,
+            mut suppress,
+            ..
+        } = self.dictation.handle(message, vk, 0, now);
         for event in events {
             self.emit(event_json(event));
         }
-        if !capturing
-            && let Some(restore) = &mut self.restore
-            && restore
-                .handle(message, vk, 0, now)
-                .events
-                .contains(&HookEvent::Start)
-        {
-            self.emit(json!({"ev":"action","action":"restore"}));
+        if !capturing && let Some(restore) = &mut self.restore {
+            let result = restore.handle(message, vk, 0, now);
+            suppress |= result.suppress;
+            if result.events.contains(&HookEvent::Start) {
+                self.emit(json!({"ev":"action","action":"restore"}));
+            }
         }
+        suppress
     }
 
     /// macOS can hide a key release, for example while the screen locks.
@@ -360,7 +365,11 @@ unsafe extern "C" fn on_event(
                 ffi::CGEventGetIntegerValueField(event, 3),
             )
         {
-            lock(&listener.state).key(message, vk);
+            let ours = lock(&listener.state).key(message, vk);
+            // A listener that may not block has its answer ignored by macOS.
+            if ours {
+                return std::ptr::null();
+            }
         }
     }
     event
@@ -389,33 +398,79 @@ fn read_commands(state: &Mutex<State>, input: impl Read) {
     }
 }
 
+/// One registration with macOS, on the run loop of this thread.
+struct Tap {
+    port: Cf,
+    _source: Cf,
+    blocks: bool,
+}
+
+impl Tap {
+    fn new(listener: &'static Listener, blocks: bool) -> Option<Self> {
+        let events = [10, 11, 12, 25, 26]
+            .iter()
+            .fold(0u64, |mask, kind| mask | 1 << kind);
+        // SAFETY: the callback and its data live until the process exits. The
+        // run loop belongs to this thread and keeps its own reference to the
+        // source. Options: this login session, after other listeners, and
+        // whether it only listens.
+        unsafe {
+            if ffi::CGPreflightListenEventAccess() == 0 {
+                return None;
+            }
+            let port = Cf::owned(ffi::CGEventTapCreate(
+                1,
+                1,
+                u32::from(!blocks),
+                events,
+                on_event,
+                std::ptr::from_ref(listener).cast_mut().cast(),
+            ))?;
+            let source = Cf::owned(ffi::CFMachPortCreateRunLoopSource(
+                std::ptr::null(),
+                port.raw(),
+                0,
+            ))?;
+            listener.tap.store(port.raw().cast_mut(), Ordering::Release);
+            ffi::CFRunLoopAddSource(
+                ffi::CFRunLoopGetCurrent(),
+                source.raw(),
+                ffi::kCFRunLoopCommonModes,
+            );
+            ffi::CGEventTapEnable(port.raw(), 1);
+            Some(Self {
+                port,
+                _source: source,
+                blocks,
+            })
+        }
+    }
+}
+
+impl Drop for Tap {
+    fn drop(&mut self) {
+        // SAFETY: the port is still owned here. This also ends its source.
+        unsafe {
+            ffi::CGEventTapEnable(self.port.raw(), 0);
+            ffi::CFMachPortInvalidate(self.port.raw());
+        }
+    }
+}
+
 fn listen(state: Arc<Mutex<State>>) -> Result<(), String> {
     let listener: &'static Listener = Box::leak(Box::new(Listener {
         state: state.clone(),
         tap: AtomicPtr::default(),
     }));
-    let events = [10, 11, 12, 25, 26]
-        .iter()
-        .fold(0u64, |mask, kind| mask | 1 << kind);
+    // Blocking needs the Accessibility permission. Listening does not.
+    // SAFETY: a plain permission query.
+    let may_block = || unsafe { ffi::AXIsProcessTrusted() != 0 };
+    let start = |blocks: bool| {
+        Tap::new(listener, blocks).or_else(|| blocks.then(|| Tap::new(listener, false)).flatten())
+    };
     let mut waited = false;
-    let tap = loop {
-        // SAFETY: the callback and its data live until the process exits.
-        // Options: this login session, after other listeners, listen only.
-        let tap = unsafe {
-            if ffi::CGPreflightListenEventAccess() == 0 {
-                None
-            } else {
-                Cf::owned(ffi::CGEventTapCreate(
-                    1,
-                    1,
-                    1,
-                    events,
-                    on_event,
-                    std::ptr::from_ref(listener).cast_mut().cast(),
-                ))
-            }
-        };
-        if let Some(tap) = tap {
+    let mut tap = loop {
+        if let Some(tap) = start(may_block()) {
             break tap;
         }
         if !waited {
@@ -424,28 +479,21 @@ fn listen(state: Arc<Mutex<State>>) -> Result<(), String> {
         }
         std::thread::sleep(Duration::from_secs(1));
     };
-    listener.tap.store(tap.raw().cast_mut(), Ordering::Release);
-    // SAFETY: the run loop belongs to this thread and keeps its own reference
-    // to the source.
-    unsafe {
-        let source = Cf::owned(ffi::CFMachPortCreateRunLoopSource(
-            std::ptr::null(),
-            tap.raw(),
-            0,
-        ))
-        .ok_or("connect the keyboard listener failed")?;
-        ffi::CFRunLoopAddSource(
-            ffi::CFRunLoopGetCurrent(),
-            source.raw(),
-            ffi::kCFRunLoopCommonModes,
-        );
-        ffi::CGEventTapEnable(tap.raw(), 1);
-    }
     lock(&state).emit(json!({"ev":"ready","pid":std::process::id(),"protocol":1,"enabled":false}));
+    let mut allowed = may_block();
     loop {
         // SAFETY: runs this thread's own loop. Events are handled meanwhile.
         unsafe { ffi::CFRunLoopRunInMode(ffi::kCFRunLoopDefaultMode, 0.5, 0) };
         lock(&state).release_missed_keys();
+        // Follow the permission. A blocking listener that lost it could hold up
+        // every key and click on the Mac, so never keep one.
+        if may_block() != allowed {
+            allowed = !allowed;
+            if tap.blocks != allowed {
+                drop(tap);
+                tap = start(allowed).ok_or("macOS ended the keyboard listener")?;
+            }
+        }
     }
 }
 
@@ -517,6 +565,30 @@ mod tests {
         assert_eq!(translate(25, 0, 0, 4), Some((DOWN, 6)));
         assert_eq!(translate(25, 0, 0, 2), None);
         assert_eq!(translate(10, 0, 9999, 0), None);
+    }
+
+    #[test]
+    fn only_the_shortcut_is_kept_from_other_apps() {
+        let (mut state, _messages) = state("6");
+        for (key, ours) in [(6, true), (5, false), (0x41, false), (0xa2, false)] {
+            assert_eq!(state.key(DOWN, key), ours, "press {key}");
+            assert_eq!(state.key(UP, key), ours, "release {key}");
+        }
+        // The restore shortcut may end in Delete, which would erase text.
+        // Held modifiers are asked of the real keyboard, so use one key here.
+        for command in [
+            json!({"cmd":"restore","hotkey":"8"}),
+            json!({"cmd":"enabled","value":true}),
+        ] {
+            state.command(&command).unwrap();
+        }
+        assert!(state.key(DOWN, 8) && state.key(UP, 8));
+        assert!(!state.key(DOWN, 0x41) && !state.key(UP, 0x41));
+        // A paused Herro gives the button back.
+        state
+            .command(&json!({"cmd":"enabled","value":false}))
+            .unwrap();
+        assert!(!state.key(DOWN, 6) && !state.key(UP, 6));
     }
 
     #[test]

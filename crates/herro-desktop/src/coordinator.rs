@@ -343,7 +343,7 @@ impl App {
             let _ = crate::diagnostics::record(
                 &self.profile,
                 "operation_failed",
-                json!({"session":self.gate.current_session(),"generation":self.gate.model_generation()}),
+                json!({"session":self.gate.current_session(),"generation":self.gate.model_generation(),"reason":message.as_ref()}),
             );
         }
         if !self.rpc && bool_setting(&self.settings, "sounds") {
