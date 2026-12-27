@@ -53,7 +53,7 @@ pub struct Work {
     start_window: u64,
     stop_window: u64,
     stop_context: Value,
-    /// Dictionary words, a hint for the Apple dictation model.
+    /// Dictionary words, for the Apple model that can be told names.
     #[cfg(target_os = "macos")]
     words: Vec<String>,
 }
@@ -933,11 +933,13 @@ impl App {
             target_complete: false,
             start_window: capture.start_window,
             stop_window,
-            stop_context,
             #[cfg(target_os = "macos")]
             words: self
                 .store
-                .dispatch("dictionary", &json!({}))
+                .dispatch(
+                    "dictionary_for",
+                    &json!({"scope":app_context::vocabulary_scope(&stop_context)}),
+                )
                 .ok()
                 .and_then(|entries| {
                     let words = entries.as_array()?.iter();
@@ -948,6 +950,7 @@ impl App {
                     )
                 })
                 .unwrap_or_default(),
+            stop_context,
         };
         self.recognizer
             .as_ref()

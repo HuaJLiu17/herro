@@ -34,8 +34,8 @@ private func wait<T: Sendable>(_ seconds: Double, _ work: @escaping @Sendable ()
 }
 
 /// Apple ships two English models. "apple_speech" is Herro's default because it
-/// punctuates better. "apple_dictation" can be nudged toward names it is given,
-/// which "apple_speech" ignores.
+/// punctuates better. "apple_dictation" can be told names, which "apple_speech"
+/// ignores, so Rust asks it about sentences that may hold one.
 private enum Model {
     case dictation(DictationTranscriber)
     case speech(SpeechTranscriber)
@@ -48,7 +48,8 @@ private enum Model {
                 throw BridgeError("Apple's speech model does not support \(language)")
             }
             _ = try await AssetInventory.reserve(locale: match)
-            self = .speech(SpeechTranscriber(locale: match, preset: .transcription))
+            self = .speech(SpeechTranscriber(
+                locale: match, transcriptionOptions: [], reportingOptions: [], attributeOptions: [.audioTimeRange]))
         } else {
             guard let match = await DictationTranscriber.supportedLocale(equivalentTo: wanted) else {
                 throw BridgeError("Apple's dictation model does not support \(language)")
@@ -65,13 +66,22 @@ private enum Model {
         }
     }
 
-    func text() async throws -> String {
-        var text = ""
-        switch self {
-        case .dictation(let module): for try await result in module.results { text += String(result.text.characters) }
-        case .speech(let module): for try await result in module.results { text += String(result.text.characters) }
+    /// One line for each piece of text: its start and end in seconds, then the
+    /// text. The dictation model gives no times, so its pieces say -1.
+    func pieces() async throws -> String {
+        var lines: [String] = []
+        func add(_ text: AttributedString) {
+            for run in text.runs {
+                let piece = String(text[run.range].characters).replacingOccurrences(of: "\n", with: " ")
+                let time = run.audioTimeRange
+                lines.append("\(time?.start.seconds ?? -1)\t\(time?.end.seconds ?? -1)\t\(piece)")
+            }
         }
-        return text
+        switch self {
+        case .dictation(let module): for try await result in module.results { add(result.text) }
+        case .speech(let module): for try await result in module.results { add(result.text) }
+        }
+        return lines.joined(separator: "\n")
     }
 }
 
@@ -112,7 +122,7 @@ private func transcribe(_ samples: [Float], _ model: String, _ language: String,
         context.contextualStrings[.general] = words
         try await analyzer.setContext(context)
     }
-    let reader = Task { try await chosen.text() }
+    let reader = Task { try await chosen.pieces() }
     let (stream, feed) = AsyncStream<AnalyzerInput>.makeStream()
     do {
         try await analyzer.start(inputSequence: stream)
@@ -123,7 +133,7 @@ private func transcribe(_ samples: [Float], _ model: String, _ language: String,
         reader.cancel()
         throw error
     }
-    return try await reader.value.trimmingCharacters(in: .whitespacesAndNewlines)
+    return try await reader.value
 }
 
 /// Returns 0 when the model is installed and loaded. It never starts a download.
@@ -140,14 +150,17 @@ public func herroSpeechPrepare(
             throw BridgeError("Apple's speech model for this language is not on this Mac yet")
         }
         // A short silent clip loads the model, so the first dictation is fast.
-        _ = try await transcribe([Float](repeating: 0, count: 8_000), model, language, [])
+        let silence = [Float](repeating: 0, count: 8_000)
+        _ = try await transcribe(silence, model, language, [])
+        // The names helper is optional. Herro works without it.
+        if model != "apple_dictation" { _ = try? await transcribe(silence, "apple_dictation", language, []) }
         return "ready"
     }
     return finish(result, message)
 }
 
 /// `words` holds newline-separated names the model should expect. On success
-/// `message` holds the transcript; otherwise it holds the reason.
+/// `message` holds the pieces of text; otherwise it holds the reason.
 @_cdecl("herro_speech_transcribe")
 public func herroSpeechTranscribe(
     _ samples: UnsafePointer<Float>, _ count: Int, _ model: UnsafePointer<CChar>, _ language: UnsafePointer<CChar>,

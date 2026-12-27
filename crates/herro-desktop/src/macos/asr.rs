@@ -1,6 +1,7 @@
 //! Speech recognition with the model built into macOS. It runs in this
 //! process, so there is no Python worker and no model file to download.
 use crate::windows::ffi;
+use herro_core::names::{settle, sounds_close};
 use herro_core::speech;
 use std::ffi::{CStr, CString, c_char};
 use std::path::Path;
@@ -10,7 +11,49 @@ use crate::settings::SPEECH_MODELS as MODELS;
 pub struct AsrClient {
     model: String,
     language: CString,
-    words: CString,
+    words: Vec<String>,
+}
+
+/// The model that can be told names.
+const NAMES_MODEL: &str = "apple_dictation";
+/// Sentences per stretch of speech that get a second opinion.
+const NAMES_LIMIT: usize = 6;
+
+/// Some text and when it was said, in seconds.
+#[derive(Debug, PartialEq)]
+struct Piece {
+    start: f64,
+    end: f64,
+    text: String,
+}
+
+fn piece(line: &str) -> Option<Piece> {
+    let mut parts = line.splitn(3, '\t');
+    Some(Piece {
+        start: parts.next()?.parse().ok()?,
+        end: parts.next()?.parse().ok()?,
+        text: parts.next()?.to_owned(),
+    })
+}
+
+fn text_of(pieces: &[Piece]) -> String {
+    pieces.iter().map(|piece| piece.text.as_str()).collect()
+}
+
+fn sentences(pieces: &[Piece]) -> impl Iterator<Item = &[Piece]> {
+    pieces.split_inclusive(|piece| piece.text.trim_end().ends_with(['.', '?', '!']))
+}
+
+/// The sound of one sentence, with a little room on both sides.
+fn part<'a>(samples: &'a [f32], sentence: &[Piece]) -> Option<&'a [f32]> {
+    let times = || sentence.iter().filter(|piece| piece.start >= 0.0);
+    let at = |seconds: f64| {
+        ((seconds.max(0.0) * f64::from(speech::SAMPLE_RATE)) as usize).min(samples.len())
+    };
+    let start = times().map(|piece| piece.start).reduce(f64::min)?;
+    let end = times().map(|piece| piece.end).reduce(f64::max)?;
+    let found = samples.get(at(start - 0.15)..at(end + 0.15))?;
+    (found.len() >= speech::SAMPLE_RATE as usize / 5).then_some(found)
 }
 
 /// Take a string the bridge allocated, and free it.
@@ -40,7 +83,7 @@ impl AsrClient {
         Ok(Self {
             model: String::new(),
             language: c_string("auto"),
-            words: c_string(""),
+            words: Vec::new(),
         })
     }
 
@@ -76,17 +119,16 @@ impl AsrClient {
         Ok(self.backend().to_owned())
     }
 
-    /// Names from the dictionary. Only "apple_dictation" uses them, and only as
-    /// a nudge: on the sample it heard "Herro" in 11 of 42 tries. The spelling
-    /// rules that run after recognition are what make names reliable.
+    /// Names from the dictionary. "apple_dictation" can be told them, and
+    /// "apple_speech" cannot, so `hear` lets the first settle names for the
+    /// second.
     pub fn set_vocabulary(&mut self, words: &[String]) {
-        let words: Vec<String> = words
+        self.words = words
             .iter()
             .map(|word| word.split_whitespace().collect::<Vec<_>>().join(" "))
             .filter(|word| !word.is_empty())
             .take(100)
             .collect();
-        self.words = c_string(&words.join("\n"));
     }
 
     pub fn transcribe(&mut self, audio: &[f32], sr: u32) -> Result<String, String> {
@@ -97,33 +139,72 @@ impl AsrClient {
             return Err("speech model is not loaded".into());
         }
         let audio = speech::resample(audio, sr)?;
-        let model = c_string(&self.model);
         let mut texts = Vec::new();
         for range in speech::split_long(&audio, speech::SAMPLE_RATE)? {
             let samples = &audio[range];
             if samples.len() < speech::SAMPLE_RATE as usize / 10 {
                 continue;
             }
-            let mut message = std::ptr::null_mut();
-            // SAFETY: every pointer stays valid for the call, `count` is the
-            // exact length, and `message` receives one string `take` frees.
-            let status = unsafe {
-                ffi::herro_speech_transcribe(
-                    samples.as_ptr(),
-                    samples.len() as isize,
-                    model.as_ptr(),
-                    self.language.as_ptr(),
-                    self.words.as_ptr(),
-                    &mut message,
-                )
-            };
-            let message = take(message);
-            if status != 0 {
-                return Err(message);
-            }
-            texts.push(message);
+            texts.push(self.hear(samples)?);
         }
         Ok(speech::join_chunks(&texts))
+    }
+
+    /// One pass of the chosen model. Then each sentence that may hold a name
+    /// goes to the model that knows the names, alone: with the whole dictation
+    /// in view, one "Herro" makes it hear every later "hero" as "Herro" too.
+    fn hear(&self, samples: &[f32]) -> Result<String, String> {
+        let pieces = self.ask(samples, &self.model)?;
+        if self.model == NAMES_MODEL || self.words.is_empty() {
+            return Ok(text_of(&pieces).trim().to_owned());
+        }
+        let mut left = NAMES_LIMIT;
+        let text: String = std::thread::scope(|scope| {
+            let parts: Vec<_> = sentences(&pieces)
+                .map(|sentence| {
+                    let heard = text_of(sentence);
+                    let close = left > 0 && sounds_close(&heard, &self.words);
+                    let samples = close.then(|| part(samples, sentence)).flatten();
+                    left -= usize::from(samples.is_some());
+                    let second =
+                        samples.map(|samples| scope.spawn(move || self.ask(samples, NAMES_MODEL)));
+                    (heard, second)
+                })
+                .collect();
+            parts
+                .into_iter()
+                .map(|(heard, second)| match second {
+                    // Names are a bonus. A failure must not lose a dictation.
+                    Some(second) => {
+                        let hinted = second.join().ok().and_then(Result::ok).unwrap_or_default();
+                        settle(&heard, &text_of(&hinted), &self.words)
+                    }
+                    None => heard,
+                })
+                .collect()
+        });
+        Ok(text.trim().to_owned())
+    }
+
+    fn ask(&self, samples: &[f32], model: &str) -> Result<Vec<Piece>, String> {
+        let mut message = std::ptr::null_mut();
+        // SAFETY: every pointer stays valid for the call, `count` is the exact
+        // length, and `message` receives one string that `take` frees.
+        let status = unsafe {
+            ffi::herro_speech_transcribe(
+                samples.as_ptr(),
+                samples.len() as isize,
+                c_string(model).as_ptr(),
+                self.language.as_ptr(),
+                c_string(&self.words.join("\n")).as_ptr(),
+                &mut message,
+            )
+        };
+        let message = take(message);
+        if status != 0 {
+            return Err(message);
+        }
+        Ok(message.lines().filter_map(piece).collect())
     }
 
     pub fn shutdown(&mut self) {
@@ -141,6 +222,74 @@ mod tests {
         assert!(client.load("cpu", "bark_pro", "auto").is_err());
         assert!(client.transcribe(&[0.1; 1600], 16_000).is_err());
         assert_eq!(client.transcribe(&[], 16_000).unwrap(), "");
+    }
+
+    #[test]
+    fn a_sentence_keeps_its_own_words_and_sound() {
+        let pieces: Vec<Piece> = [
+            "0.0\t0.5\tOpen",
+            "0.5\t1.0\t hero.",
+            "2.0\t2.5\t Then",
+            "2.5\t3.0\t go",
+        ]
+        .iter()
+        .filter_map(|line| piece(line))
+        .collect();
+        let found: Vec<_> = sentences(&pieces).map(text_of).collect();
+        assert_eq!(found, ["Open hero.", " Then go"]);
+        let samples = vec![0.0; 3 * speech::SAMPLE_RATE as usize];
+        let lengths: Vec<_> = sentences(&pieces)
+            .map(|sentence| part(&samples, sentence).unwrap().len())
+            .collect();
+        assert_eq!(lengths, [18_400, 18_400]);
+        assert_eq!(part(&samples, &[piece("-1\t-1\thero").unwrap()]), None);
+        assert_eq!(piece("not a piece"), None);
+    }
+
+    /// Reads clips named NAME.wav with NAME.txt beside them.
+    #[test]
+    #[ignore = "needs HERRO_NAME_CLIPS and Apple's models"]
+    fn names_are_right_in_clips() {
+        let folder = std::env::var("HERRO_NAME_CLIPS").unwrap();
+        let extra = std::env::var("HERRO_NAME_EXTRA").unwrap_or_default();
+        let mut words = vec![
+            "Herro",
+            "Claude Code",
+            "Claude",
+            "Wispr Flow",
+            "Jev",
+            "TypeSafe",
+            "Lewis",
+        ];
+        words.extend(extra.split(',').filter(|word| !word.is_empty()));
+        let mut client = AsrClient::spawn_in_job(Path::new(""), Path::new(""), None).unwrap();
+        client.load("cpu", "apple_speech", "auto").unwrap();
+        let mut clips: Vec<_> = std::fs::read_dir(folder)
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .filter(|path| path.extension().is_some_and(|end| end == "wav"))
+            .collect();
+        clips.sort();
+        for clip in clips {
+            let (audio, rate) = crate::audio::read_wav(&clip).unwrap();
+            let mut results = Vec::new();
+            for names in [&[][..], &words[..]] {
+                client.set_vocabulary(
+                    &names
+                        .iter()
+                        .map(|name| name.to_string())
+                        .collect::<Vec<_>>(),
+                );
+                let started = std::time::Instant::now();
+                let text = client.transcribe(&audio, rate).unwrap();
+                results.push((started.elapsed().as_millis(), text));
+            }
+            let name = clip.file_stem().unwrap().to_string_lossy().into_owned();
+            println!(
+                "CLIP {name}\t{}\t{}\t{}\t{}",
+                results[0].0, results[1].0, results[0].1, results[1].1
+            );
+        }
     }
 
     /// Uses the model installed with macOS, so it only runs when asked for.

@@ -10,10 +10,10 @@ use std::sync::OnceLock;
 /// SequenceMatcher (earliest left index, then earliest right index on ties),
 /// rather than substituting a minimum-edit-distance algorithm.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-struct Block {
-    a: usize,
-    b: usize,
-    size: usize,
+pub(crate) struct Block {
+    pub(crate) a: usize,
+    pub(crate) b: usize,
+    pub(crate) size: usize,
 }
 
 fn longest<T: Eq + Hash>(
@@ -75,7 +75,7 @@ fn longest<T: Eq + Hash>(
     best
 }
 
-fn matching_blocks<T: Eq + Hash>(a: &[T], b: &[T], autojunk: bool) -> Vec<Block> {
+pub(crate) fn matching_blocks<T: Eq + Hash>(a: &[T], b: &[T], autojunk: bool) -> Vec<Block> {
     let mut index: HashMap<&T, Vec<usize>> = HashMap::new();
     for (j, value) in b.iter().enumerate() {
         index.entry(value).or_default().push(j);
@@ -119,7 +119,7 @@ fn matching_blocks<T: Eq + Hash>(a: &[T], b: &[T], autojunk: bool) -> Vec<Block>
     merged
 }
 
-fn similarity(a: &str, b: &str) -> f64 {
+pub(crate) fn similarity(a: &str, b: &str) -> f64 {
     let a: Vec<_> = a.chars().collect();
     let b: Vec<_> = b.chars().collect();
     let denominator = a.len() + b.len();
