@@ -42,4 +42,6 @@ PLIST
 identity=${1:-$(security find-identity -p codesigning | sed -n 's/.*) \([0-9A-F]*\) "Herro Local Signer".*/\1/p' | head -1)}
 codesign --force --sign "${identity:--}" --identifier com.huajliu.herro "$app"
 codesign --verify --strict "$app"
+# macOS files the icon under the date of this folder, which a rebuild leaves alone.
+touch "$app"
 print "Built $app"
